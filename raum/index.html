@@ -835,6 +835,41 @@ body.schachmodus #marken, body.schachmodus .vignette, body.schachmodus .ng-zurue
 
   const fenster = document.getElementById('spielfenster');
   const rahmen = document.getElementById('spielrahmen');
+  // Boundary zum Spielfenster: alles, was der Raum über das fremde Spiel im Rahmen weiß, steht hier (R-01, AR-7, AR-8)
+  const spielrahmen = (function () {
+    const startPfadVon = href => new URL('../', href).pathname; // Startseite der Spieleseite, auch unter einem Unterpfad
+    const istStartseiteMit = (start, pfad) => pfad === start || pfad === start + 'index.html';
+    const istStartseite = pfad => istStartseiteMit(startPfadVon(location.href), pfad);
+    window.raumSpielrahmen = { startPfadVon, istStartseiteMit }; // für die Prüfungen
+    const fensterVon = () => { try { return rahmen.contentWindow; } catch (e) { return null; } };
+    return {
+      oeffne(sp, anker = '') { rahmen.title = sp.name; rahmen.src = sp.url + anker; },
+      schliesse() { rahmen.src = 'about:blank'; },
+      fokus() { try { rahmen.contentWindow.focus(); } catch (e) { /* egal */ } },
+      // Nach jedem Laden: führt das Spiel zur Startseite, `beiStartseite`; sonst fängt der Zurück-Link des Spiels `beiZurueck` ab
+      anLaden(beiStartseite, beiZurueck) {
+        rahmen.addEventListener('load', () => {
+          try {
+            const w = rahmen.contentWindow;
+            if (!w || w.location.href === 'about:blank') return;
+            if (istStartseite(w.location.pathname)) { beiStartseite(); return; }
+            w.document.addEventListener('click', e => {
+              const a = e.target && e.target.closest && e.target.closest('a.ng-zurueck');
+              if (a) { e.preventDefault(); beiZurueck(); }
+            }, true);
+            w.focus();
+          } catch (e) { /* fremde Seite: nichts tun */ }
+        });
+      },
+      // Armband der Perlenwerkstatt: nur wenn die erwartete Form da ist (Perlenliste und Farbtabelle), sonst null
+      perlen() {
+        try {
+          const P = fensterVon().Perlen, geo = P.ui.app.messung && P.ui.app.messung.geo, farben = P.entity.FARBEN;
+          return geo && Array.isArray(geo.perlen) && farben && typeof farben === 'object' ? { geo, farben } : null;
+        } catch (e) { return null; }
+      }
+    };
+  })();
   let pausiert = false, letzterKnopf = null;
   const knopfGross = document.getElementById('spielgross');
   let tv = null; // { s, wartet } solange ein Spiel auf dem Fernseher läuft
@@ -844,8 +879,7 @@ body.schachmodus #marken, body.schachmodus .vignette, body.schachmodus .ng-zurue
     if (sp.modell) { modellStarten(sp); return; }
     if (sp.armband) { armbandStarten(sp); return; }
     document.getElementById('spielname').textContent = sp.name;
-    rahmen.title = sp.name;
-    rahmen.src = sp.url;
+    spielrahmen.oeffne(sp);
     fenster.hidden = false; tasten.clear();
     if (aktiv && aktiv.flaeche) {
       tv = { s: aktiv, wartet: true };
@@ -957,12 +991,12 @@ body.schachmodus #marken, body.schachmodus .vignette, body.schachmodus .ng-zurue
     if (!tv) return;
     if (fenster.classList.contains('tv')) { tvStil(true); knopfGross.textContent = 'Im Raum spielen'; }
     else { fenster.classList.add('tv'); knopfGross.textContent = 'Groß spielen'; vorDieFlaeche(true); }
-    try { rahmen.contentWindow.focus(); } catch (e) { /* egal */ }
+    spielrahmen.fokus();
   });
   function schliesseSpiel() {
     if (fenster.hidden) return;
     fenster.hidden = true; pausiert = false;
-    rahmen.src = 'about:blank';
+    spielrahmen.schliesse();
     modellEnde(); armbandEnde();
     if (tv) {
       const s = tv.s; (tv.versteckt || []).forEach(m => { m.visible = true; }); tv = null;
@@ -975,20 +1009,7 @@ body.schachmodus #marken, body.schachmodus .vignette, body.schachmodus .ng-zurue
     if (letzterKnopf && letzterKnopf.focus) letzterKnopf.focus();
   }
   document.getElementById('spielzu').addEventListener('click', schliesseSpiel);
-  rahmen.addEventListener('load', () => {
-    try {
-      const w = rahmen.contentWindow;
-      if (!w || w.location.href === 'about:blank') return;
-      const pfad = w.location.pathname;
-      if (pfad === '/' || pfad.endsWith('/index.html') && pfad.split('/').length <= 2) { schliesseSpiel(); return; }
-      // Der Zurück-Link des Spiels führt hier zurück in den Raum
-      w.document.addEventListener('click', e => {
-        const a = e.target && e.target.closest && e.target.closest('a.ng-zurueck');
-        if (a) { e.preventDefault(); schliesseSpiel(); }
-      }, true);
-      w.focus();
-    } catch (e) { /* fremde Seite: nichts tun */ }
-  });
+  spielrahmen.anLaden(schliesseSpiel, schliesseSpiel);
   window.addEventListener('keydown', ev => {
     if (ev.key !== 'Escape') return;
     if (tisch3d.aktiv) tisch3d.beenden(); else if (!fenster.hidden) schliesseSpiel(); else if (!tafel.hidden) schliesseTafel();
@@ -1013,7 +1034,6 @@ body.schachmodus #marken, body.schachmodus .vignette, body.schachmodus .ng-zurue
   };
   function modellStarten(sp) {
     document.getElementById('spielname').textContent = sp.name;
-    rahmen.title = sp.name;
     modell = { s: aktiv };
     // Das Schmuckmodell auf dem Sockel macht dem Spiel Platz
     const kiste = new THREE.Box3();
@@ -1021,7 +1041,7 @@ body.schachmodus #marken, body.schachmodus .vignette, body.schachmodus .ng-zurue
     modell.versteckt.forEach(m => { m.visible = false; });
     fenster.classList.add('modell'); document.body.classList.add('tvmodus');
     tafel.hidden = true; karte.hidden = true;
-    rahmen.src = sp.url + '#raum';
+    spielrahmen.oeffne(sp, '#raum');
     fenster.hidden = false; tasten.clear(); ring.visible = false;
     modellBlick(false);
     document.getElementById('spielzu').focus();
@@ -1053,7 +1073,7 @@ body.schachmodus #marken, body.schachmodus .vignette, body.schachmodus .ng-zurue
   // Für die Prüfungen: Perlen im Raum, Perlen in der Vorschau der App, Lage im Bild
   window.raumArmband = {
     perlen: () => armbandGruppe.children.filter(h => h.isGroup).length,
-    vorschau: () => { try { return rahmen.contentWindow.Perlen.ui.app.messung.geo.perlen.length; } catch (e) { return null; } },
+    vorschau: () => { const p = spielrahmen.perlen(); return p ? p.geo.perlen.length : null; },
     aufBild: () => { const k = new THREE.Box3().setFromObject(armbandGruppe), a = aufBild(k.min, canvas.clientWidth, canvas.clientHeight), b = aufBild(k.max, canvas.clientWidth, canvas.clientHeight); return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, kamera: kamera.position.toArray().map(v => +v.toFixed(2)) }; }
   };
   const perlGeo = { kugel: new THREE.SphereGeometry(1, 20, 14), rohr: new THREE.CylinderGeometry(1, 1, 1, 14), wuerfel: new THREE.BoxGeometry(1, 1, 1) };
@@ -1073,11 +1093,10 @@ body.schachmodus #marken, body.schachmodus .vignette, body.schachmodus .ng-zurue
   }
   function armbandStarten(sp) {
     document.getElementById('spielname').textContent = sp.name;
-    rahmen.title = sp.name;
     armband = { s: aktiv, geo: null, groesse: 0 };
     fenster.classList.add('armband'); document.body.classList.add('tvmodus');
     tafel.hidden = true; karte.hidden = true;
-    rahmen.src = sp.url;
+    spielrahmen.oeffne(sp);
     fenster.hidden = false; tasten.clear(); ring.visible = false;
     armbandBlick(false);
     document.getElementById('spielzu').focus();
@@ -1109,9 +1128,9 @@ body.schachmodus #marken, body.schachmodus .vignette, body.schachmodus .ng-zurue
     armband = null;
   }
   function armbandNachfuehren() {
-    let geo = null, farben = null;
-    try { const P = rahmen.contentWindow.Perlen; geo = P.ui.app.messung && P.ui.app.messung.geo; farben = P.entity.FARBEN; } catch (e) { return; }
-    if (!geo || geo === armband.geo || !farben) return;
+    const p = spielrahmen.perlen();
+    if (!p || p.geo === armband.geo) return;
+    const { geo, farben } = p;
     armband.geo = geo;
     armbandBauen(geo, farben);
     armbandGruppe.updateMatrixWorld(true);
@@ -2090,7 +2109,7 @@ body.schachmodus #marken, body.schachmodus .vignette, body.schachmodus .ng-zurue
       rahmenAufBild();
       fenster.classList.remove('unterwegs');
       pausiert = true;
-      try { rahmen.contentWindow.focus(); } catch (e) { /* egal */ }
+      spielrahmen.fokus();
     }
   }
   bild();

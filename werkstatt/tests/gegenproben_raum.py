@@ -6,8 +6,8 @@ import os, shutil, subprocess, sys, tempfile
 WURZEL = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 TEST = os.path.join(WURZEL, 'werkstatt', 'tests', 'raum_test.js')
 FEHLER = [
-    ('Zurück-Link im Spiel führt zur Startseite', 'raum/index.html', [("if (a) { e.preventDefault(); schliesseSpiel(); }", ''),
-     ("if (pfad === '/' || pfad.endsWith('/index.html') && pfad.split('/').length <= 2) { schliesseSpiel(); return; }", '')], None, 'raum_spiel_zurueck'),
+    ('Zurück-Link im Spiel führt zur Startseite', 'raum/index.html', [("if (a) { e.preventDefault(); beiZurueck(); }", ''),
+     ("if (istStartseite(w.location.pathname)) { beiStartseite(); return; }", '')], None, 'raum_spiel_zurueck'),
     ('Leiste schließt das Spiel nicht', 'raum/index.html', "document.getElementById('spielzu').addEventListener('click', schliesseSpiel);", '', 'raum_spiel'),
     ('Spiel-Adresse falsch', 'raum/index.html', "url: '../perlen/'", "url: '../perle/'", 'raum_adressen'),
     ('Ein Spiel fehlt an der Konsole', 'raum/index.html', "      { name: 'Ula Çarpsana!', url: '../ula/', text: 'Autoscooter-Crash im Feuerring.' }\n", '', 'raum_platz'),
