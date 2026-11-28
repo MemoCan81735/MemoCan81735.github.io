@@ -86,6 +86,22 @@ Der Betreiber hat ein begehbares 3D-Wohnzimmer bauen lassen (Vorschau im Projekt
 - Zweitprüfung: 28.11.2026, `gegenleser`, keine Muss-Befunde; eingearbeitet: Tür-Test prüft die Drehung, Test für "im Verlauf zurück", fehlende E2E-Zeilen, Clean-Code-Zahlen, Messwerte; bewusst offen: Tür nur per Zeiger (Zusatzweg), Farbmessung nur bei Schach (Dame, Mühle, Reversi nutzen dasselbe Material). Früheste Stufen: Bildfehler und Farben im Test (`raum_kanten`, `raum_farben` mit Pixelmessung), Tür im Test, Abnahme am Handy.
 - Design-Review: Eigenprüfung gegen Spec und Regeln der Seite (fremde Server, Zurück-Link, Anonymität, Tippflächen, Handyformat). Keine unabhängige Prüfung durch einen zweiten Agenten in diesem Thread; nachholen, falls der Betreiber es wünscht.
 
+## Architekturprüfung (nachgetragen 28.11.2026, `gegenleser` gegen Spec und App-Vorlage-Regeln, nur Lesen, Tests nicht neu gelaufen)
+Spur normal: nichts gespeichert, keine fremden Server, daher kein `pruefer` nötig. Ergebnis: keine Muss-Verstöße, acht Soll-Abweichungen. Dame, Mühle, Mangala und Tavla (`raum/brettregeln.js`) sind sauber getrennt und frei von Zeit und Zufall.
+| Nr. | Befund | Fundstelle (Stand 28.11.2026) | Regel | Vorschlag |
+| --- | --- | --- | --- | --- |
+| AR-1 | Tavla würfelt mit `Math.random` in der Regelfunktion `ziehe` | `raum/index.html:1738` | R-02 | Boundary würfelt und gibt `wurf` im Zug mit |
+| AR-2 | Computer wählt unter gleich guten Zügen mit `Math.random` (Vier gewinnt, Reversi, Tic Tac Toe) | `raum/index.html:1426`, `1852` | R-02 | Zufallsquelle als Parameter, im Test fester Saat |
+| AR-3 | Schach-Computer mit `Math.random` in `besterZug` | `raum/index.html:1294` | R-02 | wie AR-2 |
+| AR-4 | Wanduhr liest `new Date()` selbst | `raum/index.html:472` | R-02, R-04 | `zeigerWinkel(date)` rein, Uhrzeit hineinreichen; bis dahin als Ausnahme festgehalten (Spec verlangt Gerätezeit) |
+| AR-5 | Regeln und three.js gemischt in `SPIELE.*` (Tic Tac Toe, Vier gewinnt, Reversi) | `raum/index.html:1431-1830` | R-01, R-04 | Regeln ohne `THREE` in eigene Datei, Einheitstests |
+| AR-6 | Schach-Computer in derselben IIFE wie die Figuren | `raum/index.html:1263-1306` | R-01, R-04 | eigene Datei mit reiner Suche |
+| AR-7 | Raum liest innere Objekte der Perlenwerkstatt (`Perlen.ui.app.messung.geo`, `Perlen.entity.FARBEN`) ohne versionierte Schnittstelle | `raum/index.html:1111`, `2195` | R-03 | kleine Schnittstelle `window.raumSchnittstelle = {version:1, ...}` im Spiel, Version prüfen |
+| AR-8 | Wissen über das Spielfenster (iframe) verstreut; Startseiten-Test mit unklarer Operatorrangfolge, Unterpfad ungetestet | `raum/index.html:846`, `976-990`, `1111`, `2207` | R-01 | ein Objekt `spielrahmen`, Test mit Unterpfad |
+| AR-9 | Datei mit 2214 Zeilen weit über der Richtgröße 400 | `raum/index.html` | Clean Code | `tisch3d` und Armband auslagern oder die Ein-Datei-Bauweise begründen |
+Hinweise: Tic Tac Toe, Vier gewinnt und Reversi sind nicht aus Brettspiele kopiert und werden nicht von `regeln_raum.py` bewacht; zwei verschiedene Funktionen heißen `zufall`; feste Wartezeiten (250 bis 1300 ms) machen Tests langsam.
+Früheste Stufe, die AR-1 bis AR-4 gefangen hätte: ein Hygiene-Test mit Muster `Math.random|new Date|Date.now` außerhalb einer Liste erlaubter UI-Stellen, mit Gegenprobe. Umbau (AR-1 bis AR-9, über 150 Zeilen und mit sichtbarem Risiko) ist **nicht** gemacht und wartet auf Freigabe des Betreibers.
+
 ## Querschnitt
 - Datenschutz: keine fremden Server, keine Cookies, nichts gespeichert; Spiele speichern wie bisher selbst auf dem Gerät.
 - Sicherheit: nur eigene Adressen im Spielfenster, keine Texteingabe; Zugriff auf das Spiel nur zum Abfangen des Zurück-Links.
@@ -100,7 +116,7 @@ Der Betreiber hat ein begehbares 3D-Wohnzimmer bauen lassen (Vorschau im Projekt
 - PS-8: Schach im Hochformat antippen
 
 ## Clean Code
-- Clean Code: Prüfergebnis: Raum als eine HTML-Datei wie die anderen Spiele (Stand 28.11.2026: 2214 Zeilen, Plätze als Daten mit einer Bau-Funktion je Platz, Brettspiele, Armband und Neon-Ada-Brücke als eigene Blöcke); Test 229 Zeilen, Gegenproben 50 Zeilen. Test-Haken stehen gesammelt in `window.raumAusstattung`, `raumArmband`, `raumModell`, `raumSchach`.
+- Clean Code: Prüfergebnis: Raum als eine HTML-Datei wie die anderen Spiele (Stand 28.11.2026: 2214 Zeilen, Plätze als Daten mit einer Bau-Funktion je Platz, Brettspiele, Armband und Neon-Ada-Brücke als eigene Blöcke); Test 232 Zeilen, Gegenproben 50 Zeilen. Test-Haken stehen gesammelt in `window.raumAusstattung`, `raumArmband`, `raumModell`, `raumSchach`.
 
 ## E2E
 | Schritt | Test |
@@ -137,7 +153,14 @@ Der Betreiber hat ein begehbares 3D-Wohnzimmer bauen lassen (Vorschau im Projekt
 - Aktualisiert: werkstatt/README.md
 - Aktualisiert: index.html
 
+## Veröffentlichung (Phase 11, nachgetragen 28.11.2026)
+- Version: live seit 27.11.2026 (Commit 5f2c204), letzter Stand PR 67 (28.11.2026, Feinschliff)
+- Änderungen: begehbares Wohnzimmer mit allen Spielen auf der Spieleseite
+- Rückweg: Ordner `raum/` und Rubrik Spieleraum auf der Startseite entfernen (git revert der Commits); die Spiele selbst liegen unverändert in ihren Ordnern
+- Linkprüfung: offen, Link nach dem Deploy noch nicht von Hand geöffnet (kommt mit der Abnahme am Handy)
+- Lizenzen: three.js 0.147 (MIT) lokal, chess.js aus brettspiele/lib/ (Lizenz dort); keine neuen
+
 ## Messwerte und Rückblick
 - Erster Lauf im Testbrowser: die Wege zu den Plätzen dauerten zu lange, weil die Bildrate dort niedrig ist; die Bewegung rechnet jetzt mit der echten Zeit.
 - Escape im Spiel: das Spiel bekommt den Fokus, Escape bleibt beim Spiel (Pausemenüs); der Test prüft Escape auf der Leiste des Raums.
-- Abnahme am Handy offen.
+- Abnahme am Handy offen (Liste `werkstatt/abnahme/S-W29-spieleraum.md`, nachgetragen 28.11.2026).
