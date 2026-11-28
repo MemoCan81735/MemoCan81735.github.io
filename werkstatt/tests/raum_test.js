@@ -75,7 +75,7 @@ const PLAETZE = { 'Konsole': 5, 'Spieltisch': 9, 'Inselmodell': 1, 'Staffelei': 
       ok('raum_fernseher: Zurück schließt das Spiel, Tafel der Konsole wieder da', await p.evaluate(() => document.getElementById('spielfenster').hidden && !document.getElementById('tafel').hidden && !document.body.classList.contains('tvmodus')));
       await p.keyboard.press('Escape'); await p.waitForTimeout(200);
       // AK-7: auch die anderen Plätze zeigen ihr Spiel auf ihrer Fläche im Raum (Tisch, Sockel, Leinwand)
-      for (const name of ['Spieltisch', 'Inselmodell', 'Staffelei', 'Perlenkästchen']) {
+      for (const name of ['Spieltisch', 'Staffelei']) {
         await p.evaluate(n => [...document.querySelectorAll('.marke')].find(m => m.textContent === n).click(), name);
         await p.waitForTimeout(300);
         await p.click(name === 'Spieltisch' ? '[aria-label="Brettspiele spielen"]' : '#tafelliste .spielen');
@@ -84,10 +84,65 @@ const PLAETZE = { 'Konsole': 5, 'Spieltisch': 9, 'Inselmodell': 1, 'Staffelei': 
         await p.click('#spielzu'); await p.waitForTimeout(300);
         await p.keyboard.press('Escape'); await p.waitForTimeout(200);
       }
+      // AK-12: Neon Ada: die Insel steht als Modell auf dem Sockel, Antippen hebt dort Land; Zurück räumt sie wieder weg
+      {
+        await p.evaluate(() => [...document.querySelectorAll('.marke')].find(m => m.textContent === 'Inselmodell').click());
+        await p.waitForTimeout(300);
+        await p.click('[aria-label="Neon Ada spielen"]');
+        const hoehen = () => p.evaluate(() => { const g = window.raumModell.halter.children[0]; if (!g) return null; const m = g.children[0], M = new THREE.Matrix4(); let s = 0; for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, M); s += M.elements[5]; } return +s.toFixed(2); });
+        let da = false; try { await p.waitForFunction(() => { const g = window.raumModell.halter.children[0]; return g && g.children[0].instanceColor; }, null, { timeout: 20000 }); da = true; } catch (e) { /* kein Modell */ }
+        await p.waitForTimeout(2500);
+        const vor = await hoehen();
+        const mitte = await p.evaluate(() => { const v = new THREE.Vector3(); window.raumModell.halter.getWorldPosition(v); return window.raumModell.aufBild(v); });
+        const imRaum = await p.evaluate(() => { const d = document.getElementById('spielrahmen').contentDocument; return d.documentElement.classList.contains('imraum') && document.getElementById('spielfenster').classList.contains('modell'); });
+        for (let i = 0; i < 3; i++) { await p.mouse.click(mitte.x, mitte.y + 40); await p.waitForTimeout(500); }
+        const nach = await hoehen();
+        ok('raum_modell: Neon Ada steht als Insel auf dem Sockel, Antippen hebt dort Land', da && imRaum && vor !== null && nach > vor, JSON.stringify({ da, imRaum, vor, nach, mitte }));
+        await p.click('#spielzu'); await p.waitForTimeout(300);
+        ok('raum_modell: Zurück räumt die Insel weg, das Schmuckmodell steht wieder', await p.evaluate(() => !window.raumModell.halter.children.length && document.getElementById('spielfenster').hidden && !document.getElementById('tafel').hidden));
+        await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+      }
+      // AK-13: Perlenwerkstatt: das geplante Armband liegt als 3D-Perlenkette auf dem Esstisch, Planung im Feld darunter
+      {
+        await p.evaluate(() => [...document.querySelectorAll('.marke')].find(m => m.textContent === 'Perlenkästchen').click());
+        await p.waitForTimeout(300);
+        await p.click('[aria-label="Perlenwerkstatt spielen"]');
+        let da = false; try { await p.waitForFunction(() => window.raumArmband.perlen() > 0 && window.raumArmband.perlen() === window.raumArmband.vorschau(), null, { timeout: 20000 }); da = true; } catch (e) { /* kein Armband */ }
+        await p.waitForTimeout(2500);
+        const a = await p.evaluate(() => { const r = document.getElementById('spielrahmen').getBoundingClientRect(), l = document.querySelector('.leiste').getBoundingClientRect(), m = window.raumArmband.aufBild(); return { perlen: window.raumArmband.perlen(), vorschau: window.raumArmband.vorschau(), x: Math.round(m.x), y: Math.round(m.y), leiste: l.bottom, feld: Math.round(r.top), feldH: Math.round(r.height), vw: innerWidth, vh: innerHeight }; });
+        ok('raum_armband: Perlenwerkstatt legt das geplante Armband als 3D-Kette auf den Esstisch', da && a.perlen === a.vorschau && a.perlen > 0, JSON.stringify(a));
+        ok('raum_armband: Armband sichtbar über dem Planungsfeld, Feld ganz im Bild', a.x > 0 && a.x < a.vw && a.y > a.leiste && a.y < a.feld && a.feld + a.feldH <= a.vh + 1 && a.feldH > 300, JSON.stringify(a));
+        await p.click('#spielzu'); await p.waitForTimeout(300);
+        ok('raum_armband: Zurück räumt das Armband weg', await p.evaluate(() => window.raumArmband.perlen() === 0 && document.getElementById('spielfenster').hidden));
+        await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+      }
+      // AK-14: Tür in der linken Wand, Wanduhr zeigt die Uhrzeit des Geräts
+      {
+        const t = await p.evaluate(() => {
+          const A = window.raumAusstattung, z = new THREE.Vector3(); A.tuerBlatt.getWorldPosition(z);
+          const ray = new THREE.Raycaster(new THREE.Vector3(z.x + 0.5, 1.0, z.z), new THREE.Vector3(-1, 0, 0));
+          const treffer = ray.intersectObjects(A.raum.children, true);
+          const d = new Date(), s = d.getSeconds(), m = d.getMinutes() + s / 60, h = (d.getHours() % 12) + m / 60, u = A.uhr();
+          const ab = (x, y) => Math.abs(((x - y) % 360 + 540) % 360 - 180);
+          return { tuer: treffer.length > 0 && treffer[0].object === A.tuerBlatt, wandDahinter: treffer.some(x => x.object.material === A.wand && x.distance < 0.8), std: +ab(u.std, h * 30).toFixed(1), min: +ab(u.min, m * 6).toFixed(1), sek: +ab(u.sek, s * 6).toFixed(1) };
+        });
+        ok('raum_tuer: Tür mit Türblatt in einer Öffnung der linken Wand', t.tuer && !t.wandDahinter, JSON.stringify(t));
+        ok('raum_uhr: Wanduhr zeigt die Uhrzeit des Geräts', t.std < 1 && t.min < 1 && t.sek < 7, JSON.stringify(t));
+      }
       // AK-8: Schach in 3D auf dem Couchtisch: Bauer e2-e4 antippen, der Computer antwortet, Figuren stehen richtig
       await p.evaluate(() => [...document.querySelectorAll('.marke')].find(m => m.textContent === 'Spieltisch').click());
       await p.waitForTimeout(300);
       await p.click('[aria-label="Schach in 3D spielen"]'); await p.waitForTimeout(2500);
+      // AK-15: schwarze Figuren wirken schwarz (nicht hellbraun), das Brett steht im Hochformat steil und groß im Bild
+      const hell = await p.evaluate(async () => {
+        const c = document.getElementById('buehne'), img = new Image(); img.src = c.toDataURL(); await img.decode();
+        const k = document.createElement('canvas'); k.width = c.width; k.height = c.height; const x = k.getContext('2d'); x.drawImage(img, 0, 0);
+        const f = c.width / c.clientWidth, mittel = felder => Math.round(felder.reduce((s, n) => { const q = window.raumSchach.feldAufBild(n), d = x.getImageData(Math.round(q.x * f), Math.round((q.y - 6) * f), 1, 1).data; return s + 0.2126 * d[0] + 0.7152 * d[1] + 0.0722 * d[2]; }, 0) / felder.length);
+        const r = [...'abcdefgh'], a8 = window.raumSchach.feldAufBild('a8'), h8 = window.raumSchach.feldAufBild('h8'), a1 = window.raumSchach.feldAufBild('a1'), h1 = window.raumSchach.feldAufBild('h1');
+        return { schwarz: mittel(r.map(b => b + '7')), weiss: mittel(r.map(b => b + '2')), hinten: Math.round(h8.x - a8.x), vorn: Math.round(h1.x - a1.x), breite: innerWidth };
+      });
+      ok('raum_farben: schwarze Figuren wirken schwarz, weiße hell', hell.schwarz < 45 && hell.weiss > 170, JSON.stringify(hell));
+      ok('raum_farben: Brett im Hochformat steil und groß, hintere Kante fast so breit wie die vordere', hell.hinten / hell.vorn > 0.8 && hell.vorn * 8 / 7 > 0.75 * hell.breite, JSON.stringify(hell));
       const tippe = async f => { const q = await p.evaluate(f => window.raumSchach.feldAufBild(f), f); await p.mouse.click(q.x, q.y); await p.waitForTimeout(400); };
       await tippe('e2'); await tippe('e4');
       let antwort = false; try { await p.waitForFunction(() => window.raumSchach.zuege().length === 2 && window.raumSchach.ruhig(), null, { timeout: 30000 }); antwort = true; } catch (e) { /* keine Antwort */ }
@@ -147,9 +202,22 @@ const PLAETZE = { 'Konsole': 5, 'Spieltisch': 9, 'Inselmodell': 1, 'Staffelei': 
         await p.click('#schachzu'); await p.waitForTimeout(300);
         await p.keyboard.press('Escape'); await p.waitForTimeout(200);
       }
+      // AK-14: Kanten ohne Punktlinien: der Leuchteffekt rendert mit 4-fach Kantenglättung
+      ok('raum_kanten: Bild mit Kantenglättung trotz Leuchteffekt', await p.evaluate(() => window.raumAusstattung.kantenglaettung() === 4));
       await p.screenshot({ path: process.env.BILD || '/tmp/raum-seite.png' });
       await p.click('a.ng-zurueck'); await p.waitForTimeout(500);
       ok('raum_zurueck: Zurück-Link führt zur Startseite', new URL(p.url()).pathname === '/');
+    }
+    if (fname === 'quer') {
+      // AK-14: Tür antippen öffnet sie, danach geht es zur Startseite
+      await p.evaluate(() => { window.raumAusstattung.weiter = () => { window.__weiter = true; }; });
+      const q = await p.evaluate(() => window.raumAusstattung.tuerAufBild());
+      await p.mouse.click(q.x, q.y);
+      let auf = false; try { await p.waitForFunction(() => window.raumAusstattung.tuerAuf() === 1 && window.__weiter, null, { timeout: 8000 }); auf = true; } catch (e) { /* bleibt zu */ }
+      const dreh = await p.evaluate(() => { const v = new THREE.Vector3(); window.raumAusstattung.tuerBlatt.getWorldPosition(v); return { grad: Math.round(window.raumAusstattung.tuerBlatt.parent.rotation.y * 180 / Math.PI), x: +v.x.toFixed(2) }; });
+      ok('raum_tuer: Tür antippen öffnet sie und führt zur Startseite', auf && dreh.grad >= 70 && dreh.grad <= 80, JSON.stringify({ q, dreh }));
+      await p.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+      ok('raum_tuer: im Verlauf zurück steht die Tür wieder zu', await p.evaluate(() => window.raumAusstattung.tuerAuf() === 0 && window.raumAusstattung.tuerBlatt.parent.rotation.y === 0));
     }
     ok(`raum_laden ${fname}: kein fremder Host`, hosts.size === 0, [...hosts].join());
     ok(`raum_laden ${fname}: keine Seitenfehler`, fe.length === 0, fe.join(' | '));
