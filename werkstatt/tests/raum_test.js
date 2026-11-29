@@ -158,7 +158,12 @@ const PLAETZE = { 'Konsole': 5, 'Spieltisch': 9, 'Inselmodell': 1, 'Staffelei': 
         return { schwarz: mittel(r.map(b => b + '7')), weiss: mittel(r.map(b => b + '2')), hinten: Math.round(h8.x - a8.x), vorn: Math.round(h1.x - a1.x), breite: innerWidth };
       });
       ok('raum_farben: schwarze Figuren wirken schwarz, weiße hell', hell.schwarz < 45 && hell.weiss > 170, JSON.stringify(hell));
-      ok('raum_farben: Brett im Hochformat steil und groß, hintere Kante fast so breit wie die vordere', hell.hinten / hell.vorn > 0.8 && hell.vorn * 8 / 7 > 0.75 * hell.breite, JSON.stringify(hell));
+      ok('raum_farben: Brett im Hochformat groß, hintere Kante mindestens 70 % der vorderen', hell.hinten / hell.vorn > 0.7 && hell.vorn * 8 / 7 > 0.75 * hell.breite, JSON.stringify(hell));
+      // S-W32: Figuren in der besten Ansicht gut unterscheidbar (Hochformat 412 px breit)
+      const unt = await p.evaluate(() => { const h = f => Math.round(window.raumSchach.feldAufBild(f).y - window.raumSchach.kopfAufBild(f).y), hex = s => [0, 2, 4].map(i => parseInt(s.substr(i, 2), 16)), c = window.raumSchach.farben(), a = hex(c.figur), b = hex(c.feld); return { bauer: h('a2'), laeufer: h('c1'), koenig: h('e1'), winkel: window.raumAnsicht.zustand().winkel, abstand: Math.round(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])) }; });
+      ok('raum_schach_unterscheiden: Bauer im Bild mindestens 26 px hoch, Läufer mindestens 12 px und König mindestens 24 px höher als der Bauer', unt.bauer >= 26 && unt.laeufer - unt.bauer >= 12 && unt.koenig - unt.bauer >= 24, JSON.stringify(unt));
+      ok('raum_schach_unterscheiden: Blick höchstens 50° steil (Umrisse statt Draufsicht)', unt.winkel <= 50, JSON.stringify(unt));
+      ok('raum_schach_unterscheiden: weiße Figur und helles Feld unterscheiden sich um mindestens 35 (Farbabstand RGB)', unt.abstand >= 35, JSON.stringify(unt));
       const tippe = async f => { const q = await p.evaluate(f => window.raumSchach.feldAufBild(f), f); await p.mouse.click(q.x, q.y); await p.waitForTimeout(400); };
       await tippe('e2'); await tippe('e4');
       let antwort = false; try { await p.waitForFunction(() => window.raumSchach.zuege().length === 2 && window.raumSchach.ruhig(), null, { timeout: 30000 }); antwort = true; } catch (e) { /* keine Antwort */ }
