@@ -5,6 +5,9 @@ window.Raum3dTisch = function (K) {
   const THREE = window.THREE;
   const { mat, geoBox, raum, SCH, canvas, strahl, zeiger, stationVon, dunkelMat, bY, stationen, kamera, aufBild, DEG, zeigeStation, tasten, tafel, steil, ring, karte, kameraAuf, feldRaum } = K;
   const glatt = x => x * x * (3 - 2 * x);
+  // Blickwinkel (S-W31): beste Ansicht je Spiel plus Abweichung durch Ziehen; Rechnung in raum/ansicht.js
+  const AN = window.Raumansicht;
+  let ansicht = AN.neu(), ansichtBasis = 52, ansichtEcken = [], ansichtMitte = new THREE.Vector3();
   // ---------- Schach in 3D auf dem Couchtisch ----------
   // Regeln aus chess.js (wie im Spiel Brettspiele); einfacher Computer mit drei Halbzügen Vorausschau
   const schach = (function () {
@@ -155,7 +158,8 @@ window.Raum3dTisch = function (K) {
       const h = 4.2 * F, ecken = [];
       for (const dx of [-h, h]) for (const dz of [-h, h]) for (const y of [0, 1.5 * F]) ecken.push(raum.localToWorld(new THREE.Vector3(SCH.x + dx, brettY + y, SCH.z + dz)));
       // Hochformat: steiler von oben, dann ist die hintere Brettkante fast so breit wie die vordere und das Brett größer
-      const a = (steil() ? 66 : 52) * DEG, richtung = new THREE.Vector3(Math.cos(a), Math.sin(a), 0);
+      ansichtBasis = steil() ? 66 : 52; ansichtEcken = ecken; ansichtMitte = mitte;
+      const r = AN.richtung(ansichtBasis, ansicht), richtung = new THREE.Vector3(r[0], r[1], r[2]);
       kameraAuf(ecken, mitte, richtung, leiste.offsetHeight || 56, (statusEl.offsetHeight || 40) + 14, sofort);
     };
     ich.starten = () => {
@@ -165,7 +169,7 @@ window.Raum3dTisch = function (K) {
       leiste.hidden = false; statusEl.hidden = false;
       tasten.clear(); ring.visible = false;
       knopfGegner.textContent = gegner === 'computer' ? 'Gegner: Computer' : 'Gegner: zu zweit';
-      ich.blick(false); zeigeStatus(); computerWennDran();
+      ansicht = AN.neu(); ich.blick(false); zeigeStatus(); computerWennDran();
       document.getElementById('schachzu').focus();
     };
     ich.beenden = () => {
@@ -690,7 +694,8 @@ window.Raum3dTisch = function (K) {
       gruppe.updateMatrixWorld(true);
       for (const u of [-h.u, h.u]) for (const v of [-h.v, h.v]) for (const y of [0, h.h]) ecken.push(gruppe.localToWorld(lok(u, y, v)));
       const mitte = gruppe.localToWorld(lok(0, h.h / 2, 0));
-      const a = (spiel.wand || !steil() ? spiel.winkel : Math.min(74, spiel.winkel + 14)) * DEG, richtung = new THREE.Vector3(Math.cos(a), Math.sin(a), 0);
+      ansichtBasis = spiel.wand || !steil() ? spiel.winkel : Math.min(74, spiel.winkel + 14); ansichtEcken = ecken; ansichtMitte = mitte;
+      const r = AN.richtung(ansichtBasis, ansicht), richtung = new THREE.Vector3(r[0], r[1], r[2]);
       kameraAuf(ecken, mitte, richtung, leiste.offsetHeight || 56, (statusEl.offsetHeight || 40) + 14, sofort);
     };
     // Spiel auf den Tisch legen (ohne zu starten), z. B. damit im Raum das zuletzt gespielte Brett liegt
@@ -707,7 +712,7 @@ window.Raum3dTisch = function (K) {
       leiste.hidden = false; statusEl.hidden = false;
       knopfGegner.textContent = gegner === 'computer' ? 'Gegner: Computer' : 'Gegner: zu zweit';
       tasten.clear(); ring.visible = false;
-      ich.blick(false); markenZeigen(); weiter();
+      ansicht = AN.neu(); ich.blick(false); markenZeigen(); weiter();
       document.getElementById('schachzu').focus();
     };
     ich.beenden = () => {
@@ -754,6 +759,9 @@ window.Raum3dTisch = function (K) {
     klick(ev) { (schach.aktiv ? schach : tischspiele).klick(ev); },
     beenden() { if (schach.aktiv) schach.beenden(); else tischspiele.beenden(); },
     blick(s) { (schach.aktiv ? schach : tischspiele).blick(s); },
+    // Ziehen mit dem Finger: Ansicht um das Brett drehen (dx, dy in Pixeln)
+    drehe(dx, dy) { if (!this.aktiv) return; ansicht = AN.ziehe(ansicht, dx, dy, ansichtBasis); this.blick(true); },
+    besteAnsicht() { if (!this.aktiv) return; ansicht = AN.neu(); this.blick(false); },
     takt(roh) { schach.takt(roh); tischspiele.takt(roh); },
     starten(id) {
       // Das Leuchten des Platzes abschalten, sonst wirken die Farben auf dem Brett blass
@@ -761,6 +769,13 @@ window.Raum3dTisch = function (K) {
       if (id === 'schach') { tischspiele.wegraeumen(); schach.zeigen(true); schach.starten(); }
       else { schach.zeigen(false); tischspiele.starten(id); }
     }
+  };
+  document.getElementById('schachansicht').addEventListener('click', () => tisch3d.besteAnsicht());
+  // Für die Prüfungen
+  window.raumAnsicht = {
+    zustand: () => ({ gier: ansicht.gier, neigung: ansicht.neigung, winkel: AN.winkel(ansichtBasis, ansicht) }),
+    kamera: () => kamera.position.toArray(), mitte: () => ansichtMitte.toArray(),
+    imBild: () => { const W = canvas.clientWidth, H = canvas.clientHeight; return ansichtEcken.length > 0 && ansichtEcken.every(e => { const q = aufBild(e, W, H); return q.z < 1 && q.x >= 0 && q.x <= W && q.y >= 0 && q.y <= H; }); }
   };
   return tisch3d;
 };
