@@ -32,6 +32,7 @@ Der Betreiber hat ein begehbares 3D-Wohnzimmer bauen lassen (Vorschau im Projekt
 - Perlen als 3D-Armband (28.11.2026 auf Wunsch des Betreibers): Die Perlenwerkstatt öffnet unverändert im Spielfenster, rechts (quer) oder unten (hoch). Der Raum liest ihr Armband aus der Vorschau (`Perlen.ui.app.messung.geo` und `Perlen.entity.FARBEN`) und baut jede Perle in echter Größe in mm als 3D-Körper (rund, Rondelle, Tropfen, Herz, Buchstabenwürfel, Delica) auf dem Esstisch nach, dazu Band, Makramee-Knoten, Tesbih-Quaste und Anhänger. Die Kamera blickt im freien Bildteil auf die Kette (`setViewOffset`). Die Werkstatt selbst bleibt unverändert.
 - Ausstattung (28.11.2026 auf Wunsch des Betreibers): Tür mit Zarge, Türblatt und Klinke in der linken Wand; Lichtschalter neben der Tür; Steckdosen an allen Wänden; Heizkörper unter beiden Fenstern; Wanduhr zwischen den Fenstern mit der Uhrzeit des Geräts. Stühle am Esstisch gab es schon (fünf).
 - Feinschliff (28.11.2026 auf Wunsch des Betreibers): Punktlinien an Dielen und Wandstößen kamen vom Leuchteffekt, der ohne Kantenglättung rechnete; er rendert jetzt in ein Ziel mit 4-fach Kantenglättung (WebGL2), Wandstücke überlappen 1 cm, Dielen stoßen dicht an. Schwarze Spielsteine bekommen fast schwarze Farbe und wenig Spiegelung (das warme Licht färbte sie hellbraun). Im Hochformat blickt die Kamera 14° steiler auf flache Bretter (Vier gewinnt bleibt). Die Tür öffnet beim Antippen und führt wie "Alle Spiele" zur Startseite; sie ist ein Zusatzweg, per Tastatur bleibt "← Alle Spiele" der Weg hinaus. Ohne WebGL2 bleibt das Bild wie bisher ohne Kantenglättung (kein Fehler). Messwerte im Testbrowser (412×915): schwarze Bauern Helligkeit vorher 108 bis 132, nachher 11; Brett hintere zu vordere Kante vorher etwa 0,75, nachher 0,84.
+- Umbau nach der Architekturprüfung (28./29.11.2026, auf Wunsch des Betreibers per Karte "Ganzen Umbau starten"): `raum/quellen.js` (Boundary für Zufall und Uhrzeit: `zufall`, `waehle`, `wurf`, `jetzt`, `zeigerWinkel`), `raum/tischregeln.js` (Regeln und Computer von Tic Tac Toe, Vier gewinnt, Reversi und die Schach-Suche, ohne three.js, ohne Zeit und Zufall; der Zufall kommt als Funktion hinein), `raum/tisch3d.js` (Schach und alle Tischspiele in 3D, bekommt die Bausteine des Raums über `Raum3dTisch(K)` hinein). Tavla würfelt nicht mehr in der Regel: der Rahmen holt den Wurf aus `quellen.js` und gibt ihn im Zug mit. In `index.html` bündelt das Objekt `spielrahmen` allen Zugriff auf das Spiel im Fenster (öffnen, schließen, Zurück-Link, Startseite auch unter einem Unterpfad, Perlen-Adapter mit Formprüfung). Das Verhalten für Besucher ist unverändert.
 - Escape schließt Spielfenster oder Tafel, solange der Fokus im Raum liegt; im Spiel gehört Escape dem Spiel.
 
 ## Akzeptanzkriterien
@@ -51,6 +52,9 @@ Der Betreiber hat ein begehbares 3D-Wohnzimmer bauen lassen (Vorschau im Projekt
 | AK-13 | Aus U-9: Perlenwerkstatt: Perlen der 3D-Kette = Perlen der Vorschau der Werkstatt, Kette im freien Bildteil über dem Planungsfeld, Feld ganz im Bild; Zurück räumt die Kette weg | `raum_test.js` |
 | AK-14 | Aus U-10: Tür mit Türblatt in einer Öffnung der linken Wand; Tür antippen öffnet sie und führt zur Startseite; Wanduhr zeigt die Uhrzeit des Geräts (Stunde und Minute auf 1°); Bild mit 4-fach Kantenglättung trotz Leuchteffekt | `raum_test.js` |
 | AK-15 | Aus U-7: schwarze Figuren wirken schwarz (Helligkeit unter 45 von 255), weiße hell; im Hochformat schaut die Kamera steiler aufs Brett (hintere Kante mindestens 80 % der vorderen, Brett mindestens 75 % der Breite) | `raum_test.js` |
+| AK-16 | Aus U-7, U-10: Zufall und Uhrzeit entstehen nur in `raum/quellen.js`; überall sonst ist `Math.random`, `new Date`, `Date.now` oder `performance.now` nur auf Zeilen mit dem Vermerk `// takt` erlaubt (R-02) | `zufall_zeit_pruefen.py` |
+| AK-17 | Aus U-7, U-10: Regeln, Computer und Uhr laufen ohne Browser mit hineingereichter Zufallsquelle und Zeit: Siegerkennung von Tic Tac Toe, Vier gewinnt und Reversi, Computer wählt bei jeder Zufallszahl denselben besten Zug (Matt in 1, Gewinn in 1), 3:00 Uhr = Stundenzeiger 90° | `raum_regeln_test.js` |
+| AK-18 | Aus U-3, U-4, U-9: Startseite wird auch unter einem Unterpfad erkannt (`/spiele/` ja, `/spiele/raum/` nein); ohne offenes Spiel liefert der Perlen-Adapter null statt Fehler | `raum_test.js` |
 | AK-11 | Aus U-7: Tavla in 3D: Tippen würfelt, eigene Züge per Antippen, der Computer würfelt und zieht, je 15 Steine, Steine und Würfel im Bild = Spielstand | `raum_test.js` |
 
 ## Prüfszenarien
@@ -71,16 +75,22 @@ Der Betreiber hat ein begehbares 3D-Wohnzimmer bauen lassen (Vorschau im Projekt
 | PS-14 | Normal | Uhr zu jeder Uhrzeit: Zeiger laufen im Uhrzeigersinn, um 3 Uhr steht der Stundenzeiger rechts | AK-14 |
 | PS-15 | Grenzwert | Hochformat 412×915: Schach von vorn, schwarze Figuren in der Sonne, Brett füllt die Breite | AK-15 |
 | PS-16 | Normal | Querformat: Tür antippen, sie schwingt auf, danach Startseite; im Verlauf zurück steht die Tür wieder zu | AK-14 |
+| PS-17 | Missbrauch | `Math.random` oder `new Date` in Regeln, `index.html` oder neuer Datei eingebaut: Prüfung rot; `performance.now` mit Vermerk und Zufall in `quellen.js` bleiben grün (Fehlalarm) | AK-16 |
+| PS-18 | Grenzwert | Computer-Zug mit Zufallszahl 0, 0,5 und 0,999, Matt in 1 wird immer gefunden; Brett voll = Remis; Spalte voll hat 6 Züge | AK-17 |
+| PS-19 | Grenzwert | Mitternacht und Mittag: Zeigerwinkel 0°; 18:00:30 Sekundenzeiger 180° | AK-17 |
+| PS-20 | Fehlerfall | Spiel liefert nicht die erwartete Form (Perlen): kein Fehler, Armband bleibt wie es war | AK-18 |
+| PS-21 | Wiederholbarkeit | Tavla: 300 Würfe, nur 1 bis 6, alle Augen kommen vor | AK-17 |
 | PS-11 | Normal | Tavla: nach dem Würfeln zwei Steine ziehen, der Computer ist dran, würfelt und zieht ohne Zutun | AK-11 |
 
 ## Gegenproben
-`python3 werkstatt/tests/gegenproben_raum.py`: Zurück im Spiel führt zur Startseite, Leiste schließt nicht, falsche Spiel-Adresse, fehlendes Spiel an der Konsole, Karte auf der Startseite falsch verlinkt, Spiel liegt nicht auf dem Fernseher, Esstisch ohne Spielfläche, Computer antwortet im 3D-Schach nicht, Vier gewinnt: Stein fällt nicht nach unten, Tavla: Computer würfelt nicht, Neon Ada: Insel kommt nicht in den Raum, Armband kommt nicht auf den Esstisch, Wand ohne Türöffnung, Tür lässt sich nicht öffnen, Leuchteffekt ohne Kantenglättung, schwarze Figuren wieder hellbraun, Brett im Hochformat flach wie quer; alle siebzehn machen `raum_test.js` rot (28.11.2026). Veraltete Regelkopie: `regeln_raum.py --pruefen` wird rot. Einzeln: `NUR=Fernseher python3 werkstatt/tests/gegenproben_raum.py`. Fremde Server und Zurück-Link deckt `seite_pruefen.py --gegenproben` ab.
+`python3 werkstatt/tests/gegenproben_raum.py`: Zurück im Spiel führt zur Startseite, Leiste schließt nicht, falsche Spiel-Adresse, fehlendes Spiel an der Konsole, Karte auf der Startseite falsch verlinkt, Spiel liegt nicht auf dem Fernseher, Esstisch ohne Spielfläche, Computer antwortet im 3D-Schach nicht, Vier gewinnt: Stein fällt nicht nach unten, Tavla: Computer würfelt nicht, Neon Ada: Insel kommt nicht in den Raum, Armband kommt nicht auf den Esstisch, Wand ohne Türöffnung, Tür lässt sich nicht öffnen, Leuchteffekt ohne Kantenglättung, schwarze Figuren wieder hellbraun, Brett im Hochformat flach wie quer; alle siebzehn machen `raum_test.js` rot (28.11.2026). Seit dem Umbau 29.11.2026 zusätzlich: Wurf kommt nicht von außen, Stundenzeiger doppelt so schnell, Tischspiele-Datei nicht eingebunden, Perlen-Adapter ohne Formprüfung (alle vier machen `raum_test.js` rot) und die Zufall-und-Zeit-Prüfung mit 5 Verstößen (auch `// takt` in den Regeln) und 3 Fehlalarmen (`python3 werkstatt/zufall_zeit_pruefen.py --gegenproben`). Veraltete Regelkopie: `regeln_raum.py --pruefen` wird rot. Einzeln: `NUR=Fernseher python3 werkstatt/tests/gegenproben_raum.py`. Fremde Server und Zurück-Link deckt `seite_pruefen.py --gegenproben` ab.
 
 ## Technisches Design
 - Schnittstellen: keine neuen; der Raum lädt Spiele per `<iframe>` von derselben Seite und hängt sich an deren Zurück-Link (`a.ng-zurueck`). Lädt das Fenster trotzdem die Startseite, schließt der Raum es.
 - Datenformat: keine gespeicherten Daten; Plätze und Spiele stehen als Liste im Skript (Name, Adresse, kurzer Text).
 - Alternativen: (a) Spiele im neuen Tab öffnen (verworfen: Raum geht verloren); (b) Spiele als Artifact einbetten (verworfen: fremde Seiten dort gesperrt); (c) Spielfenster auf derselben Seite (gewählt).
 - Entscheidung: (c).
+- Aufteilung (29.11.2026): `quellen.js` (Boundary: Zeit und Zufall), `tischregeln.js` (Entity und Control: Regeln, Computer), `brettregeln.js` (kopierte Regeln), `tisch3d.js` (UI: Brett und Steine, Eingaben, Bewegung), `index.html` (Raum, Plätze, Rundgang, Armband, Neon Ada, `spielrahmen`). Zufall und Uhrzeit werden hineingereicht, nie in Regeln erzeugt.
 - **Spur:** normal, weil sichtbare Änderungen ohne Sicherheit, Daten, Geld oder neue Architektur (Feinschliff 28.11.2026, rund 100 Zeilen Code).
 - Phasenplan: 28.11.2026, dem Betreiber gemeldet, nicht anwendbar: Phase 5 (Review vor dem Bau) wurde für Neon Ada, Armband, Ausstattung und Feinschliff nicht vorab gemacht, Ersatz: Zweitprüfung durch `gegenleser` nach dem Bau, Befunde vor dem PR eingearbeitet; Phase 6 (Test rot vor Code) nur nachträglich, Ersatz: Gegenproben zeigen, dass jeder neue Test rot wird; Phase 13 (Abnahme am Handy) wartet auf den Betreiber, dort auch Leistung der Kantenglättung und Licht des Flurs prüfen.
 - Zweitprüfung: 28.11.2026, `gegenleser`, keine Muss-Befunde; eingearbeitet: Tür-Test prüft die Drehung, Test für "im Verlauf zurück", fehlende E2E-Zeilen, Clean-Code-Zahlen, Messwerte; bewusst offen: Tür nur per Zeiger (Zusatzweg), Farbmessung nur bei Schach (Dame, Mühle, Reversi nutzen dasselbe Material). Früheste Stufen: Bildfehler und Farben im Test (`raum_kanten`, `raum_farben` mit Pixelmessung), Tür im Test, Abnahme am Handy.
@@ -88,19 +98,19 @@ Der Betreiber hat ein begehbares 3D-Wohnzimmer bauen lassen (Vorschau im Projekt
 
 ## Architekturprüfung (nachgetragen 28.11.2026, `gegenleser` gegen Spec und App-Vorlage-Regeln, nur Lesen, Tests nicht neu gelaufen)
 Spur normal: nichts gespeichert, keine fremden Server, daher kein `pruefer` nötig. Ergebnis: keine Muss-Verstöße, acht Soll-Abweichungen. Dame, Mühle, Mangala und Tavla (`raum/brettregeln.js`) sind sauber getrennt und frei von Zeit und Zufall.
-| Nr. | Befund | Fundstelle (Stand 28.11.2026) | Regel | Vorschlag |
-| --- | --- | --- | --- | --- |
-| AR-1 | Tavla würfelt mit `Math.random` in der Regelfunktion `ziehe` | `raum/index.html:1738` | R-02 | Boundary würfelt und gibt `wurf` im Zug mit |
-| AR-2 | Computer wählt unter gleich guten Zügen mit `Math.random` (Vier gewinnt, Reversi, Tic Tac Toe) | `raum/index.html:1426`, `1852` | R-02 | Zufallsquelle als Parameter, im Test fester Saat |
-| AR-3 | Schach-Computer mit `Math.random` in `besterZug` | `raum/index.html:1294` | R-02 | wie AR-2 |
-| AR-4 | Wanduhr liest `new Date()` selbst | `raum/index.html:472` | R-02, R-04 | `zeigerWinkel(date)` rein, Uhrzeit hineinreichen; bis dahin als Ausnahme festgehalten (Spec verlangt Gerätezeit) |
-| AR-5 | Regeln und three.js gemischt in `SPIELE.*` (Tic Tac Toe, Vier gewinnt, Reversi) | `raum/index.html:1431-1830` | R-01, R-04 | Regeln ohne `THREE` in eigene Datei, Einheitstests |
-| AR-6 | Schach-Computer in derselben IIFE wie die Figuren | `raum/index.html:1263-1306` | R-01, R-04 | eigene Datei mit reiner Suche |
-| AR-7 | Raum liest innere Objekte der Perlenwerkstatt (`Perlen.ui.app.messung.geo`, `Perlen.entity.FARBEN`) ohne versionierte Schnittstelle | `raum/index.html:1111`, `2195` | R-03 | kleine Schnittstelle `window.raumSchnittstelle = {version:1, ...}` im Spiel, Version prüfen |
-| AR-8 | Wissen über das Spielfenster (iframe) verstreut; Startseiten-Test mit unklarer Operatorrangfolge, Unterpfad ungetestet | `raum/index.html:846`, `976-990`, `1111`, `2207` | R-01 | ein Objekt `spielrahmen`, Test mit Unterpfad |
-| AR-9 | Datei mit 2214 Zeilen weit über der Richtgröße 400 | `raum/index.html` | Clean Code | `tisch3d` und Armband auslagern oder die Ein-Datei-Bauweise begründen |
+| Nr. | Befund | Fundstelle (Stand 28.11.2026) | Regel | Vorschlag | Stand 29.11.2026 |
+| --- | --- | --- | --- | --- | --- |
+| AR-1 | Tavla würfelt mit `Math.random` in der Regelfunktion `ziehe` | `raum/index.html:1738` | R-02 | Boundary würfelt und gibt `wurf` im Zug mit | behoben: Wurf aus `quellen.js`, `ziehe` verlangt `m.wurf` |
+| AR-2 | Computer wählt unter gleich guten Zügen mit `Math.random` (Vier gewinnt, Reversi, Tic Tac Toe) | `raum/index.html:1426`, `1852` | R-02 | Zufallsquelle als Parameter, im Test fester Saat | behoben: `besterZug(regeln, s, waehle)` in `tischregeln.js` |
+| AR-3 | Schach-Computer mit `Math.random` in `besterZug` | `raum/index.html:1294` | R-02 | wie AR-2 | behoben: `schachZug(Chess, fen, zufall)` |
+| AR-4 | Wanduhr liest `new Date()` selbst | `raum/index.html:472` | R-02, R-04 | `zeigerWinkel(date)` rein, Uhrzeit hineinreichen; bis dahin als Ausnahme festgehalten (Spec verlangt Gerätezeit) | behoben: `zeigerWinkel(date)` rein, `jetzt()` aus `quellen.js` (Gerätezeit bleibt gewollt) |
+| AR-5 | Regeln und three.js gemischt in `SPIELE.*` (Tic Tac Toe, Vier gewinnt, Reversi) | `raum/index.html:1431-1830` | R-01, R-04 | Regeln ohne `THREE` in eigene Datei, Einheitstests | behoben: Regeln in `tischregeln.js`, Einheitstests ohne Browser |
+| AR-6 | Schach-Computer in derselben IIFE wie die Figuren | `raum/index.html:1263-1306` | R-01, R-04 | eigene Datei mit reiner Suche | behoben: Schach-Suche in `tischregeln.js` |
+| AR-7 | Raum liest innere Objekte der Perlenwerkstatt (`Perlen.ui.app.messung.geo`, `Perlen.entity.FARBEN`) ohne versionierte Schnittstelle | `raum/index.html:1111`, `2195` | R-03 | kleine Schnittstelle `window.raumSchnittstelle = {version:1, ...}` im Spiel, Version prüfen | teilweise: Adapter `spielrahmen.perlen()` im Raum mit Formprüfung; versionierte Schnittstelle im Spiel selbst offen (Perlenwerkstatt ist ein eigenes Spiel, Änderung dort braucht eigene Freigabe) |
+| AR-8 | Wissen über das Spielfenster (iframe) verstreut; Startseiten-Test mit unklarer Operatorrangfolge, Unterpfad ungetestet | `raum/index.html:846`, `976-990`, `1111`, `2207` | R-01 | ein Objekt `spielrahmen`, Test mit Unterpfad | behoben: Objekt `spielrahmen`, Startseite im Unterpfad getestet |
+| AR-9 | Datei mit 2214 Zeilen weit über der Richtgröße 400 | `raum/index.html` | Clean Code | `tisch3d` und Armband auslagern oder die Ein-Datei-Bauweise begründen | teilweise: `index.html` 2214 auf 1365 Zeilen, `tisch3d.js` 766 Zeilen, `tischregeln.js` 160; Rest (Raum, Plätze, Rundgang, Armband, Neon Ada) teilt sich Szene und Zustand und bleibt bewusst eine Datei, Armband als nächster Schnitt möglich |
 Hinweise: Tic Tac Toe, Vier gewinnt und Reversi sind nicht aus Brettspiele kopiert und werden nicht von `regeln_raum.py` bewacht; zwei verschiedene Funktionen heißen `zufall`; feste Wartezeiten (250 bis 1300 ms) machen Tests langsam.
-Früheste Stufe, die AR-1 bis AR-4 gefangen hätte: ein Hygiene-Test mit Muster `Math.random|new Date|Date.now` außerhalb einer Liste erlaubter UI-Stellen, mit Gegenprobe. Umbau (AR-1 bis AR-9, über 150 Zeilen und mit sichtbarem Risiko) ist **nicht** gemacht und wartet auf Freigabe des Betreibers.
+Früheste Stufe, die AR-1 bis AR-4 gefangen hätte: ein Hygiene-Test mit Muster `Math.random|new Date|Date.now` außerhalb einer Liste erlaubter UI-Stellen, mit Gegenprobe. Umbau am 29.11.2026 auf Wunsch des Betreibers (Karte "Ganzen Umbau starten") gemacht, siehe Spalte Stand; AR-7 und AR-9 nur teilweise (Begründung dort).
 
 ## Querschnitt
 - Datenschutz: keine fremden Server, keine Cookies, nichts gespeichert; Spiele speichern wie bisher selbst auf dem Gerät.
@@ -116,7 +126,7 @@ Früheste Stufe, die AR-1 bis AR-4 gefangen hätte: ein Hygiene-Test mit Muster 
 - PS-8: Schach im Hochformat antippen
 
 ## Clean Code
-- Clean Code: Prüfergebnis: Raum als eine HTML-Datei wie die anderen Spiele (Stand 28.11.2026: 2214 Zeilen, Plätze als Daten mit einer Bau-Funktion je Platz, Brettspiele, Armband und Neon-Ada-Brücke als eigene Blöcke); Test 232 Zeilen, Gegenproben 50 Zeilen. Test-Haken stehen gesammelt in `window.raumAusstattung`, `raumArmband`, `raumModell`, `raumSchach`.
+- Clean Code: Prüfergebnis nach dem Umbau 29.11.2026: `index.html` 1365 Zeilen, `tisch3d.js` 766, `tischregeln.js` 160, `quellen.js` 16; `raum_regeln_test.js` 27 Prüfungen. Vorher: Raum als eine HTML-Datei wie die anderen Spiele (Stand 28.11.2026: 2214 Zeilen, Plätze als Daten mit einer Bau-Funktion je Platz, Brettspiele, Armband und Neon-Ada-Brücke als eigene Blöcke); Test 232 Zeilen, Gegenproben 50 Zeilen. Test-Haken stehen gesammelt in `window.raumAusstattung`, `raumArmband`, `raumModell`, `raumSchach`.
 
 ## E2E
 | Schritt | Test |
@@ -139,6 +149,9 @@ Früheste Stufe, die AR-1 bis AR-4 gefangen hätte: ein Hygiene-Test mit Muster 
 | U-10 | Tür antippen öffnet sie und führt zur Startseite |
 | U-10 | im Verlauf zurück steht die Tür wieder zu |
 | U-10 | Bild mit Kantenglättung trotz Leuchteffekt |
+| U-7 | Matt in 1 (Ra8#) für jede Zufallszahl |
+| U-10 | 3:00:00 = Stunde 90°, Minute 0°, Sekunde 0° |
+| U-4 | Startseite im Unterpfad (/spiele/) erkannt, Raum und Spiele nicht |
 | U-7 | Brett im Hochformat steil und groß, hintere Kante fast so breit wie die vordere |
 | U-7 | schwarze Figuren wirken schwarz, weiße hell |
 
@@ -152,6 +165,13 @@ Früheste Stufe, die AR-1 bis AR-4 gefangen hätte: ein Hygiene-Test mit Muster 
 - Aktualisiert: raum/index.html
 - Aktualisiert: werkstatt/README.md
 - Aktualisiert: index.html
+- Neu: raum/quellen.js
+- Neu: raum/tischregeln.js
+- Neu: raum/tisch3d.js
+- Neu: werkstatt/tests/raum_regeln_test.js
+- Neu: werkstatt/zufall_zeit_pruefen.py
+- Aktualisiert: werkstatt/alle_tests.sh
+- Aktualisiert: werkstatt/fehlerliste.md
 
 ## Veröffentlichung (Phase 11, nachgetragen 28.11.2026)
 - Version: live seit 27.11.2026 (Commit 5f2c204), letzter Stand PR 67 (28.11.2026, Feinschliff)
