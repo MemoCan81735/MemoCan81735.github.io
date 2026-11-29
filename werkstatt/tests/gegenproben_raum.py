@@ -27,13 +27,22 @@ FEHLER = [
     ('Wanduhr: Stundenzeiger doppelt so schnell', 'raum/quellen.js', 'return { std: h * 30,', 'return { std: h * 60,', 'raum_uhr'),
     ('Tischspiele-Datei nicht eingebunden', 'raum/index.html', '<script src="tisch3d.js"></script>\n', '', 'raum_laden'),
     ('Perlen-Adapter ohne Formprüfung', 'raum/index.html', "return geo && Array.isArray(geo.perlen) && farben && typeof farben === 'object' ? { geo, farben } : null;", 'return { geo, farben };', 'raum_rahmen'),
+    ('Ansicht: Ziehen dreht nicht', 'raum/index.html', [("{ ziehen.dreht = true; tisch3d.drehe(ev.clientX - ziehen.x0, ev.clientY - ziehen.y0); }", "{ ziehen.dreht = true; }"), ("else if (ziehen.dreht) tisch3d.drehe(ev.clientX - ziehen.x, ev.clientY - ziehen.y);", "")], None, 'raum_ansicht'),
+    ('Ansicht: Zittern beim Antippen dreht', 'raum/index.html', "window.Raumansicht.istDrehen(weit)", "true", 'raum_ansicht'),
+    ('Ansicht: Knopf Beste Ansicht ohne Wirkung', 'raum/tisch3d.js', "document.getElementById('schachansicht').addEventListener('click', () => tisch3d.besteAnsicht());", '', 'raum_ansicht'),
+    ('Ansicht: neues Spiel startet nicht mit der besten Ansicht', 'raum/tisch3d.js', "ansicht = AN.neu(); ich.blick(false); markenZeigen(); weiter();", "ich.blick(false); markenZeigen(); weiter();", 'raum_ansicht'),
+    ('Ansicht: Neigung ohne Grenze nach oben', 'raum/ansicht.js', 'MIN = 15, MAX = 86,', 'MIN = 15, MAX = 179,', 'raum_ansicht_grenze_oben', 'node'),
+    ('Ansicht: Neigung ohne Grenze nach unten', 'raum/ansicht.js', 'MIN = 15, MAX = 86,', 'MIN = -80, MAX = 86,', 'raum_ansicht_grenze_unten', 'node'),
+    ('Ansicht: Totzone entfernt', 'raum/ansicht.js', 'istDrehen: weg => weg >= TOTZONE', 'istDrehen: weg => true', 'raum_ansicht_totzone', 'node'),
+    ('Ansicht: Drehen mit Anschlag statt frei', 'raum/ansicht.js', 'gier: rundGier(ans.gier + dx * K_GIER / RAD)', 'gier: klemme(ans.gier + dx * K_GIER / RAD, -90, 90)', 'raum_ansicht_umlauf', 'node'),
+    ('Ansicht: Wächter gegen ungültige Zahlen entfernt', 'raum/ansicht.js', "if (!Number.isFinite(dx) || !Number.isFinite(dy)) return ans;", '', 'raum_ansicht_endlich', 'node'),
     ('Karte fehlt auf der Startseite', 'index.html', '<a class="karte" href="raum/">', '<a class="karte" href="raum/index.html">', 'raum_karte'),
 ]
 env = dict(os.environ)
 env.setdefault('NODE_PATH', subprocess.run(['npm', 'root', '-g'], capture_output=True, text=True).stdout.strip())
 fehler = 0
 nur = os.environ.get('NUR')
-for name, datei, alt, neu, test in FEHLER:
+for name, datei, alt, neu, test, *art in FEHLER:
     if nur and not any(teil in name for teil in nur.split('|')):
         continue
     with tempfile.TemporaryDirectory() as tmp:
@@ -47,7 +56,8 @@ for name, datei, alt, neu, test in FEHLER:
         for a, n in paare:
             t = t.replace(a, n)
         open(p, 'w', encoding='utf-8').write(t)
-        r = subprocess.run(['node', TEST, kopie], env=env, capture_output=True, text=True, timeout=400)
+        skript = os.path.join(kopie, 'werkstatt', 'tests', 'raum_regeln_test.js') if art == ['node'] else TEST
+        r = subprocess.run(['node', skript, kopie], env=env, capture_output=True, text=True, timeout=1500)
         rot = r.returncode != 0 and f'FEHLER {test}' in r.stdout
         fehler += not rot
         print(('OK     ' if rot else 'FEHLER ') + f'"{name}" -> {test} ' + ('rot' if rot else 'NICHT erkannt'))

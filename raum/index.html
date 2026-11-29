@@ -130,6 +130,7 @@ body.schachmodus #marken, body.schachmodus .vignette, body.schachmodus .ng-zurue
   <button id="schachgegner">Gegner: Computer</button>
   <button id="schachzurueck">Zug zurück</button>
   <button id="schachneu">Neu</button>
+  <button id="schachansicht" title="Zurück zur besten Ansicht. Mit dem Finger am Brett ziehen dreht die Ansicht.">Beste Ansicht</button>
 </div>
 <p id="schachstatus" hidden aria-live="polite"></p>
 <div id="spielfenster" hidden role="dialog" aria-modal="true" aria-labelledby="spielname">
@@ -143,6 +144,7 @@ body.schachmodus #marken, body.schachmodus .vignette, body.schachmodus .ng-zurue
 <script src="brettregeln.js"></script>
 <script src="quellen.js"></script>
 <script src="tischregeln.js"></script>
+<script src="ansicht.js"></script>
 <script src="tisch3d.js"></script>
 <script>
 (function () {
@@ -1250,6 +1252,12 @@ body.schachmodus #marken, body.schachmodus .vignette, body.schachmodus .ng-zurue
     ziehen = { x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, zeit: ev.timeStamp };
   });
   window.addEventListener('pointermove', ev => {
+    if (ziehen && tisch3d.aktiv) {
+      // Am Spieltisch dreht Ziehen die Ansicht um das Brett; erst ab 10 Pixeln, kürzere Wege bleiben Antippen
+      const weit = Math.hypot(ev.clientX - ziehen.x0, ev.clientY - ziehen.y0);
+      if (!ziehen.dreht && window.Raumansicht.istDrehen(weit)) { ziehen.dreht = true; tisch3d.drehe(ev.clientX - ziehen.x0, ev.clientY - ziehen.y0); }
+      else if (ziehen.dreht) tisch3d.drehe(ev.clientX - ziehen.x, ev.clientY - ziehen.y);
+    }
     if (ziehen && modus === 'rundgang' && !fahrt && !tisch3d.aktiv) {
       const k = 0.0045;
       yaw += (ev.clientX - ziehen.x) * k;
@@ -1269,6 +1277,7 @@ body.schachmodus #marken, body.schachmodus .vignette, body.schachmodus .ng-zurue
     // Zeitstempel der Ereignisse, damit ein voller Bildaufbau ein Tippen nicht zum langen Drücken macht
     const dauer = ev.timeStamp - ziehen.zeit, weit = Math.hypot(ev.clientX - ziehen.x0, ev.clientY - ziehen.y0);
     const kurz = dauer < 300 && weit < 10;
+    if (tisch3d.aktiv && ziehen.dreht) { ziehen = null; return; }
     if (tisch3d.aktiv && dauer < 700 && weit < 14 && ev.target === canvas) { ziehen = null; tisch3d.klick(ev); return; }
     ziehen = null;
     if (kurz && ev.target === canvas) {
