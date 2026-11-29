@@ -5,173 +5,37 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Neon Garaj</title>
 <meta name="theme-color" content="#0f1420">
-<link rel="icon" type="image/png" sizes="192x192" href="bilder/symbole/neongaraj-192.png">
-<link rel="apple-touch-icon" href="bilder/symbole/neongaraj-192.png">
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="description" content="Spiele zum Anspielen direkt im Browser, ohne Anmeldung.">
+<link rel="icon" type="image/png" sizes="192x192" href="/bilder/symbole/neongaraj-192.png">
+<link rel="apple-touch-icon" href="/bilder/symbole/neongaraj-192.png">
+<link rel="manifest" href="/manifest.webmanifest">
 <style>
-  :root {
-    --bg: #0f1420; --karte: #1a2233; --rand: #2a3550; --text: #eef2f8; --leise: #9aa7bd;
-    --renn: #ffb020; --brett: #4fc3a1; --strategie: #b78cff; --malen: #e8869f; --basteln: #6fb7e8; --raum: #ffb567;
-  }
+  :root { --bg:#0f1420; --karte:#1a2233; --rand:#2a3550; --text:#eef2f8; --leise:#9aa7bd; --akzent:#ffb020; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text);
-    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  main { max-width: 960px; margin: 0 auto; padding: 28px 16px 48px; }
-  header h1 { margin: 0 0 6px; font-size: 30px; letter-spacing: .5px; }
-  header p { margin: 0; color: var(--leise); }
-  nav { display: flex; gap: 8px; margin: 22px 0 8px; flex-wrap: wrap; }
-  nav a { text-decoration: none; color: var(--text); border: 1px solid var(--rand);
-    padding: 7px 14px; border-radius: 999px; font-size: 14px; }
-  nav a.renn { border-color: var(--renn); } nav a.brett { border-color: var(--brett); } nav a.strategie { border-color: var(--strategie); } nav a.malen { border-color: var(--malen); } nav a.basteln { border-color: var(--basteln); } nav a.raum { border-color: var(--raum); }
-  h2 { margin: 30px 0 12px; font-size: 20px; display: flex; align-items: center; gap: 10px; }
-  h2::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--farbe); }
-  section { --farbe: var(--renn); } section.brett { --farbe: var(--brett); } section.strategie { --farbe: var(--strategie); } section.malen { --farbe: var(--malen); } section.basteln { --farbe: var(--basteln); } section.raum { --farbe: var(--raum); }
-  .raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
-  a.karte { display: block; text-decoration: none; color: inherit; background: var(--karte);
-    border: 1px solid var(--rand); border-radius: 14px; overflow: hidden; transition: transform .15s, border-color .15s; }
-  a.karte:hover, a.karte:focus-visible { transform: translateY(-2px); border-color: var(--farbe); }
-  a.karte img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #222; }
-  .inhalt { padding: 12px 14px 14px; }
-  .inhalt h3 { margin: 0 0 4px; font-size: 18px; }
-  .inhalt p { margin: 0 0 12px; color: var(--leise); font-size: 14px; }
-  .knopf { display: inline-block; background: var(--farbe); color: #111; font-weight: 700;
-    padding: 7px 16px; border-radius: 8px; font-size: 14px; }
-  footer { margin-top: 40px; color: var(--leise); font-size: 13px; }
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; background:var(--bg); color:var(--text);
+    font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; padding:16px; }
+  main { width:100%; max-width:360px; background:var(--karte); border:1px solid var(--rand); border-radius:14px; padding:24px 20px; }
+  h1 { margin:0 0 6px; font-size:26px; }
+  p { margin:0 0 16px; color:var(--leise); }
+  label { display:block; margin-bottom:6px; font-size:14px; }
+  input { width:100%; min-height:48px; font-size:18px; padding:8px 12px; border-radius:10px; border:1px solid var(--rand); background:#0f1420; color:var(--text); }
+  input:focus-visible, button:focus-visible { outline:3px solid var(--akzent); outline-offset:2px; }
+  button { margin-top:14px; width:100%; min-height:48px; font-size:17px; font-weight:700; border:0; border-radius:10px; background:var(--akzent); color:#111; }
+  button[disabled] { opacity:.6; }
+  #meldung { min-height:1.5em; margin:12px 0 0; color:#ff9aa8; font-size:15px; }
 </style>
 </head>
 <body>
 <main>
-  <header>
-    <h1>Neon Garaj</h1>
-    <p>Direkt im Browser spielen, am Handy oder am Rechner. Keine Anmeldung, kein Download.</p>
-  </header>
-  <nav>
-    <a class="raum" href="#spieleraum">Spieleraum</a>
-    <a class="renn" href="#rennspiele">Rennspiele</a>
-    <a class="brett" href="#brettspiele">Brettspiele</a>
-    <a class="strategie" href="#strategie">Strategie</a>
-    <a class="malen" href="#malen">Malen</a>
-    <a class="basteln" href="#basteln">Basteln</a>
-  </nav>
-
-  <section id="spieleraum" class="raum">
-    <h2>Spieleraum</h2>
-    <div class="raster">
-      <a class="karte" href="raum/">
-        <img src="bilder/raum.jpg" alt="Wohnzimmer im Abendlicht mit Sofa, Fernseher, Staffelei und Couchtisch mit Schachbrett" loading="lazy">
-        <div class="inhalt">
-          <h3>Spieleraum</h3>
-          <p>Ein Wohnzimmer zum Herumlaufen: Rennspiele an der Konsole, Brettspiele am Couchtisch, Malen an der Staffelei. Hingehen und loslegen.</p>
-          <span class="knopf">Eintreten</span>
-        </div>
-      </a>
-    </div>
-  </section>
-
-  <section id="rennspiele">
-    <h2>Rennspiele</h2>
-    <div class="raster">
-      <a class="karte" href="driftpokal/">
-        <img src="bilder/driftpokal.jpg" alt="Startbildschirm von Driftpokal" loading="lazy">
-        <div class="inhalt">
-          <h3>Driftpokal</h3>
-          <p>Kart-Cup mit 14 Strecken, Zeitfahren gegen den Geist und Garage.</p>
-          <span class="knopf">Spielen</span>
-        </div>
-      </a>
-      <a class="karte" href="driftpokal-v2/">
-        <img src="bilder/driftpokal-v2.jpg" alt="Spielbild von Driftpokal v2: blaues Kart vor zwei Gegnern in der Kurve" loading="lazy">
-        <div class="inhalt">
-          <h3>Driftpokal v2</h3>
-          <p>Neues Rennen mit sechs Karts: Physik und Gegner laufen in einem schnellen Rechenkern.</p>
-          <span class="knopf">Spielen</span>
-        </div>
-      </a>
-      <a class="karte" href="luftdrift/">
-        <img src="bilder/luftdrift.jpg" alt="Flug durch einen Ring in Luftdrift 3D" loading="lazy">
-        <div class="inhalt">
-          <h3>Luftdrift 3D</h3>
-          <p>Flugrennen durch Ringe: Drift-Runde, Ringjagd oder Rennen gegen drei Gegner.</p>
-          <span class="knopf">Spielen</span>
-        </div>
-      </a>
-      <a class="karte" href="etappenrennen/">
-        <img src="bilder/etappenrennen.jpg" alt="Radrennen im Windschatten der Gruppe, Kleine Rundfahrt" loading="lazy">
-        <div class="inhalt">
-          <h3>Kleine Rundfahrt</h3>
-          <p>Radrennen in drei Etappen: Windschatten nutzen, Schleuder zünden, Gelbes Trikot holen. Mit Tagesrennen und Geist deiner Bestzeit.</p>
-          <span class="knopf">Spielen</span>
-        </div>
-      </a>
-      <a class="karte" href="ula/">
-        <img src="bilder/ula.jpg" alt="Autoscooter-Crash mit Explosion in der Feuerring-Arena" loading="lazy">
-        <div class="inhalt">
-          <h3>Ula Çarpsana!</h3>
-          <p>Autoscooter-Crash im Feuerring: von der Seite und von hinten rammen, Welle um Welle, mit Boss, Stromausfall und Aufrüstkarten.</p>
-          <span class="knopf">Spielen</span>
-        </div>
-      </a>
-    </div>
-  </section>
-
-  <section id="brettspiele" class="brett">
-    <h2>Brettspiele</h2>
-    <div class="raster">
-      <a class="karte" href="brettspiele/">
-        <img src="bilder/brettspiele.jpg" alt="Schachbrett in Brettspiele" loading="lazy">
-        <div class="inhalt">
-          <h3>Brettspiele</h3>
-          <p>Tic Tac Toe, Vier gewinnt, Reversi, Mühle, Schach und Mangala. Zu zweit oder gegen den Computer.</p>
-          <span class="knopf">Spielen</span>
-        </div>
-      </a>
-    </div>
-  </section>
-
-  <section id="strategie" class="strategie">
-    <h2>Strategie</h2>
-    <div class="raster">
-      <a class="karte" href="neon-ada/">
-        <img src="bilder/neon-ada.jpg" alt="Neon Ada: Insel aus Pixel-Würfeln mit Pixelingen und Häusern im Neonlicht" loading="lazy">
-        <div class="inhalt">
-          <h3>Neon Ada</h3>
-          <p>Götterspiel im Retro-Look: Land heben und senken, Pixelinge lenken, Fluten und Vulkane rufen. Kampagne mit 13 Inseln, Sternen, Endgegner und täglicher Aufgabe.</p>
-          <span class="knopf">Spielen</span>
-        </div>
-      </a>
-    </div>
-  </section>
-
-  <section id="malen" class="malen">
-    <h2>Malen</h2>
-    <div class="raster">
-      <a class="karte" href="ebru/">
-        <img src="bilder/ebru.jpg" alt="Ebru-Muster in Pastellfarben auf Wasser" loading="lazy">
-        <div class="inhalt">
-          <h3>Ebru</h3>
-          <p>Türkische Marmorkunst: Farbe auf Wasser tropfen, mit Stäbchen und Kamm Muster ziehen, auf Papier abdrucken. Mit Tagesmuster, Musik und Zeitraffer-Video.</p>
-          <span class="knopf">Malen</span>
-        </div>
-      </a>
-    </div>
-  </section>
-
-  <section id="basteln" class="basteln">
-    <h2>Basteln</h2>
-    <div class="raster">
-      <a class="karte" href="perlen/">
-        <img src="bilder/perlen.jpg" alt="Perlenarmband in Nazarblau, Gold und Weiß auf dunkler Perlenmatte" loading="lazy">
-        <div class="inhalt">
-          <h3>Perlenwerkstatt</h3>
-          <p>Perlenarmbänder planen: Ideen, Vorschau als Ring, Einkaufsliste mit Reserve und Anleitung. Mit Gummiband oder Schmuckfaden.</p>
-          <span class="knopf">Planen</span>
-        </div>
-      </a>
-    </div>
-  </section>
-
-  <footer>Spielstände bleiben nur auf deinem Gerät. Diese Seite nutzt keine Cookies und kein Tracking. Schach-Computer: Stockfish (GPL v3), <a href="brettspiele/lib/STOCKFISH-LICENSE-GPL.txt" style="color:inherit">Lizenz</a> und <a href="https://github.com/nmrugg/stockfish.js/tree/v10.0.2" style="color:inherit">Quelltext</a>.</footer>
+  <h1>Neon Garaj</h1>
+  <p>Diese Seite ist geschützt. Bitte Passwort eingeben.</p>
+  <form id="formular" autocomplete="off">
+    <label for="passwort">Passwort</label>
+    <input id="passwort" type="password" autocomplete="current-password" required>
+    <button id="knopf" type="submit">Öffnen</button>
+    <div id="meldung" role="alert"></div>
+  </form>
 </main>
+<noscript><p>Ohne JavaScript lässt sich die Seite nicht öffnen.</p></noscript>
+<script src="/tor.js"></script>
 </body>
 </html>
