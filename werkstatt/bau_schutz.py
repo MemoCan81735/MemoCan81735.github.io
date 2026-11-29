@@ -14,6 +14,7 @@ MIN_PW = 16
 MAX_PAKET = 15 * 1024 * 1024
 TOR = Path(__file__).parent / "schutz"
 EIGENE = {"tor.js", "sw.js", "paket.bin", "404.html"}
+NICHT_AUSLIEFERN = {"werkstatt", "docs"}  # Werkzeuge und Notizen gehören nicht ins Paket
 OEFFENTLICH = ["bilder/symbole/neongaraj-192.png", "manifest.webmanifest"]
 ZUFALL = os.urandom
 
@@ -32,7 +33,7 @@ def sammeln(wurzel):
         rel = p.relative_to(wurzel).as_posix()
         if any(t.startswith(".") for t in rel.split("/")) and rel != ".nojekyll":
             continue
-        if rel == ".nojekyll":
+        if rel == ".nojekyll" or rel.split("/")[0] in NICHT_AUSLIEFERN:
             continue
         if ".." in rel.split("/") or rel.startswith("/"):
             raise SystemExit(f"Pfad nicht erlaubt: {rel}")
