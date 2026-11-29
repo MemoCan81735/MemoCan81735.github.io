@@ -1,7 +1,7 @@
 # S-W32: Schachfiguren in der besten Ansicht gut unterscheiden
 
-**Status:** gebaut, Variante C vorläufig gewählt (Betreiber hat die Auswahlkarte vom 29.11.2026 noch nicht beantwortet; bis dahin gilt die Empfehlung C)
-<!-- Freigabe: offen. Eintragen: Karte "Welche Schach-Variante soll ich fest einbauen?" (29.11.2026, 12:20), Antwort und Zeit. -->
+**Status:** gebaut, freigegeben am 29.11.2026, 13:23
+<!-- Freigabe durch den Betreiber im Projekt-Thread per Entscheidungskarte "Welche Schach-Variante soll ich fest einbauen?": "C: flacher, höher, Elfenbein" (29.11.2026, 13:23). -->
 
 ## Anlass
 Der Betreiber schrieb am 29.11.2026: "Beim Schach will ich in der besten Ansicht wirklich die Figuren gut unterscheiden können." Befund aus dem Bild (Handyformat, `docs/notizen/spieleraum-ansicht-2026-11-29/schach-hoch-beste.png`): Bei 66° Blick von oben sehen Bauer, Läufer und Dame fast gleich aus, die weißen Figuren verschwimmen mit den hellen Feldern.
@@ -43,7 +43,7 @@ Der Betreiber schrieb am 29.11.2026: "Beim Schach will ich in der besten Ansicht
 - Alles in `raum/tisch3d.js` (Konstanten `SCHACH_WINKEL`, `FIG_H`, `FIG_B`, Farbe), Testhaken `raumSchach.kopfAufBild` und `raumSchach.farben`.
 - Datenformat: keine gespeicherten Daten.
 - Alternativen: A nur flacher; B flacher plus höher; C zusätzlich Elfenbein (gewählt, empfohlen).
-- Entscheidung: C (Empfehlung, Karte offen).
+- Entscheidung: C (vom Betreiber gewählt).
 - Nachteil: schwarze Bauern verdecken etwas von der hinteren Reihe.
 - **Spur:** normal, sichtbare Änderung (rund 15 Zeilen).
 - Phasenplan: 29.11.2026, dem Betreiber gemeldet, nicht anwendbar: Phase 5 (Review vor dem Bau) nur als Eigenprüfung, keine unabhängige Prüfung (unter 150 Zeilen); Phase 13 (Abnahme am Handy) wartet auf den Betreiber.
