@@ -136,6 +136,13 @@ const PLAETZE = { 'Konsole': 5, 'Spieltisch': 9, 'Inselmodell': 1, 'Staffelei': 
           return { w, w0, a: S.istStartseiteMit(w, '/spiele/'), b: S.istStartseiteMit(w, '/spiele/index.html'), c: S.istStartseiteMit(w, '/spiele/raum/'), d: S.istStartseiteMit(w, '/'), e: S.istStartseiteMit(w0, '/'), f: S.istStartseiteMit(w0, '/perlen/') };
         });
         ok('raum_rahmen: Startseite im Unterpfad (/spiele/) erkannt, Raum und Spiele nicht', r.w === '/spiele/' && r.w0 === '/' && r.a && r.b && !r.c && !r.d && r.e && !r.f, JSON.stringify(r));
+        const f = await p.evaluate(() => {
+          const S = window.raumSpielrahmen, gut = { Perlen: { ui: { app: { messung: { geo: { perlen: [1, 2] } } } }, entity: { FARBEN: { a: 1 } } } };
+          const ohneListe = { Perlen: { ui: { app: { messung: { geo: { perlen: 'x' } } } }, entity: { FARBEN: { a: 1 } } } };
+          const ohneFarben = { Perlen: { ui: { app: { messung: { geo: { perlen: [] } } } }, entity: {} } };
+          return { gut: !!S.perlenAus(gut) && S.perlenAus(gut).geo.perlen.length === 2, a: S.perlenAus(ohneListe), b: S.perlenAus(ohneFarben), c: S.perlenAus({}), d: S.perlenAus(null) };
+        });
+        ok('raum_rahmen: Perlen-Adapter erkennt die erwartete Form, bei falscher Form null statt Fehler', f.gut && f.a === null && f.b === null && f.c === null && f.d === null, JSON.stringify(f));
         ok('raum_rahmen: ohne offenes Spiel liefert die Perlen-Schnittstelle nichts (null statt Fehler)', await p.evaluate(() => window.raumArmband.vorschau() === null));
       }
       // AK-8: Schach in 3D auf dem Couchtisch: Bauer e2-e4 antippen, der Computer antwortet, Figuren stehen richtig

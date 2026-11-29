@@ -44,6 +44,27 @@ if (Q && R) {
   ok('raum_regeln_reversi: Start hat 4 Züge für Schwarz', Rv.zuege(x).length === 4 && x.dran === 0);
   const z0 = Rv.zuege(x)[0]; x = Rv.ziehe(x, z0);
   ok('raum_regeln_reversi: erster Zug dreht genau einen Stein, Weiß ist dran', z0.dreht.length === 1 && x.dran === 1 && x.c.filter(c => c === 0).length === 4);
+  // Reversi: Aussetzen, Spielende, Gewinner; Vier gewinnt: volles Brett
+  {
+    const c = Array(64).fill(null); c[0] = 1; c[1] = 0; // Schwarz (0) kann nichts setzen? Schwarz hat keinen Zug, Weiß schon (Feld 2 dreht Feld 1)
+    const st = { c, dran: 0, ende: false, sieger: null };
+    const z = Rv.zuege(st);
+    ok('raum_regeln_reversi: ohne Zug für Schwarz bleibt nur "aussetzen"', z.length === 1 && z[0].aussetzen === true, JSON.stringify(z));
+    const n = Rv.ziehe(st, z[0]);
+    ok('raum_regeln_reversi: Aussetzen ändert das Brett nicht, Weiß ist dran, Spiel läuft', n.dran === 1 && n.c.every((x, i) => x === c[i]) && !n.ende, JSON.stringify(n.dran));
+    const voll = Array(64).fill(0); voll[63] = 1;
+    const ende = Rv.ziehe({ c: voll.map((x, i) => i === 62 ? null : x), dran: 1, ende: false, sieger: null }, { aussetzen: true });
+    ok('raum_regeln_reversi: kein Zug für beide = Ende, Mehrheit gewinnt (Schwarz)', ende.ende && ende.sieger === 0, JSON.stringify(ende.sieger));
+    ok('raum_regeln_reversi: bewerte ist für die Startstellung ausgeglichen (0 = kein Vorteil)', Math.abs(Rv.bewerte(Rv.start())) <= 3, String(Rv.bewerte(Rv.start())));
+    // volles Brett ohne Viererreihe (Muster: Farbe = ((Reihe / 2) + Spalte) mod 2), letzter freier Platz oben rechts
+    const muster = []; for (let r = 0; r < 6; r++) for (let sp = 0; sp < 7; sp++) muster.push(((r >> 1) + sp) % 2);
+    const fast = muster.slice(); fast[41] = null;
+    const letzter = V.zuege({ c: fast, dran: muster[41], ende: false, sieger: null });
+    const fertig = V.ziehe({ c: fast, dran: muster[41], ende: false, sieger: null }, letzter[0]);
+    ok('raum_regeln_vier: volles Brett ohne Viererreihe = Remis (Ende, kein Sieger)', letzter.length === 1 && fertig.ende && fertig.sieger === null, JSON.stringify(fertig.sieger));
+    const hoch = V.zuege(V.ziehe(V.start(), V.zuege(V.start()).find(m => m.id === 0))).find(m => m.id === 0);
+    ok('raum_regeln_vier: zweiter Stein in derselben Spalte liegt eine Reihe höher (Zelle 7)', hoch.zelle === 7, JSON.stringify(hoch));
+  }
   // AR-2/6: Computer mit hineingereichter Zufallsquelle
   const sieg = { c: [0, 0, null, 1, 1, null, null, null, null], dran: 1, ende: false, sieger: null };
   const a1 = R.besterZug(T, sieg, a => a[0]), a2 = R.besterZug(T, sieg, a => a[a.length - 1]);

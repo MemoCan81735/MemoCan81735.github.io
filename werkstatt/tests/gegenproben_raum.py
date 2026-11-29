@@ -26,6 +26,7 @@ FEHLER = [
     ('Tavla: Wurf kommt nicht von außen', 'raum/tisch3d.js', "      if (m.id === 'wurf' && !m.wurf) m = { ...m, wurf: Q.wurf() };\n", '', 'raum_tavla'),
     ('Wanduhr: Stundenzeiger doppelt so schnell', 'raum/quellen.js', 'return { std: h * 30,', 'return { std: h * 60,', 'raum_uhr'),
     ('Tischspiele-Datei nicht eingebunden', 'raum/index.html', '<script src="tisch3d.js"></script>\n', '', 'raum_laden'),
+    ('Perlen-Adapter ohne Formprüfung', 'raum/index.html', "return geo && Array.isArray(geo.perlen) && farben && typeof farben === 'object' ? { geo, farben } : null;", 'return { geo, farben };', 'raum_rahmen'),
     ('Karte fehlt auf der Startseite', 'index.html', '<a class="karte" href="raum/">', '<a class="karte" href="raum/index.html">', 'raum_karte'),
 ]
 env = dict(os.environ)
@@ -33,7 +34,7 @@ env.setdefault('NODE_PATH', subprocess.run(['npm', 'root', '-g'], capture_output
 fehler = 0
 nur = os.environ.get('NUR')
 for name, datei, alt, neu, test in FEHLER:
-    if nur and nur not in name:
+    if nur and not any(teil in name for teil in nur.split('|')):
         continue
     with tempfile.TemporaryDirectory() as tmp:
         kopie = os.path.join(tmp, 's')

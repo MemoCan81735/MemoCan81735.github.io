@@ -841,9 +841,8 @@ body.schachmodus #marken, body.schachmodus .vignette, body.schachmodus .ng-zurue
     const startPfadVon = href => new URL('../', href).pathname; // Startseite der Spieleseite, auch unter einem Unterpfad
     const istStartseiteMit = (start, pfad) => pfad === start || pfad === start + 'index.html';
     const istStartseite = pfad => istStartseiteMit(startPfadVon(location.href), pfad);
-    window.raumSpielrahmen = { startPfadVon, istStartseiteMit }; // für die Prüfungen
     const fensterVon = () => { try { return rahmen.contentWindow; } catch (e) { return null; } };
-    return {
+    const api = {
       oeffne(sp, anker = '') { rahmen.title = sp.name; rahmen.src = sp.url + anker; },
       schliesse() { rahmen.src = 'about:blank'; },
       fokus() { try { rahmen.contentWindow.focus(); } catch (e) { /* egal */ } },
@@ -863,13 +862,16 @@ body.schachmodus #marken, body.schachmodus .vignette, body.schachmodus .ng-zurue
         });
       },
       // Armband der Perlenwerkstatt: nur wenn die erwartete Form da ist (Perlenliste und Farbtabelle), sonst null
-      perlen() {
+      perlenAus(fenster) {
         try {
-          const P = fensterVon().Perlen, geo = P.ui.app.messung && P.ui.app.messung.geo, farben = P.entity.FARBEN;
+          const P = fenster.Perlen, geo = P.ui.app.messung && P.ui.app.messung.geo, farben = P.entity.FARBEN;
           return geo && Array.isArray(geo.perlen) && farben && typeof farben === 'object' ? { geo, farben } : null;
         } catch (e) { return null; }
-      }
+      },
+      perlen() { return api.perlenAus(fensterVon()); }
     };
+    window.raumSpielrahmen = { startPfadVon, istStartseiteMit, perlenAus: api.perlenAus }; // für die Prüfungen
+    return api;
   })();
   let pausiert = false, letzterKnopf = null;
   const knopfGross = document.getElementById('spielgross');
