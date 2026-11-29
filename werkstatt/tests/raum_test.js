@@ -129,6 +129,22 @@ const PLAETZE = { 'Konsole': 5, 'Spieltisch': 9, 'Inselmodell': 1, 'Staffelei': 
         ok('raum_tuer: Tür mit Türblatt in einer Öffnung der linken Wand', t.tuer && !t.wandDahinter, JSON.stringify(t));
         ok('raum_uhr: Wanduhr zeigt die Uhrzeit des Geräts', t.std < 1 && t.min < 1 && t.sek < 7, JSON.stringify(t));
       }
+      // AR-8: Zugriff aufs Spielfenster an einer Stelle; Startseite auch unter einem Unterpfad erkennen
+      {
+        const r = await p.evaluate(() => {
+          const S = window.raumSpielrahmen, w = S.startPfadVon('https://x.de/spiele/raum/'), w0 = S.startPfadVon('https://x.de/raum/');
+          return { w, w0, a: S.istStartseiteMit(w, '/spiele/'), b: S.istStartseiteMit(w, '/spiele/index.html'), c: S.istStartseiteMit(w, '/spiele/raum/'), d: S.istStartseiteMit(w, '/'), e: S.istStartseiteMit(w0, '/'), f: S.istStartseiteMit(w0, '/perlen/') };
+        });
+        ok('raum_rahmen: Startseite im Unterpfad (/spiele/) erkannt, Raum und Spiele nicht', r.w === '/spiele/' && r.w0 === '/' && r.a && r.b && !r.c && !r.d && r.e && !r.f, JSON.stringify(r));
+        const f = await p.evaluate(() => {
+          const S = window.raumSpielrahmen, gut = { Perlen: { ui: { app: { messung: { geo: { perlen: [1, 2] } } } }, entity: { FARBEN: { a: 1 } } } };
+          const ohneListe = { Perlen: { ui: { app: { messung: { geo: { perlen: 'x' } } } }, entity: { FARBEN: { a: 1 } } } };
+          const ohneFarben = { Perlen: { ui: { app: { messung: { geo: { perlen: [] } } } }, entity: {} } };
+          return { gut: !!S.perlenAus(gut) && S.perlenAus(gut).geo.perlen.length === 2, a: S.perlenAus(ohneListe), b: S.perlenAus(ohneFarben), c: S.perlenAus({}), d: S.perlenAus(null) };
+        });
+        ok('raum_rahmen: Perlen-Adapter erkennt die erwartete Form, bei falscher Form null statt Fehler', f.gut && f.a === null && f.b === null && f.c === null && f.d === null, JSON.stringify(f));
+        ok('raum_rahmen: ohne offenes Spiel liefert die Perlen-Schnittstelle nichts (null statt Fehler)', await p.evaluate(() => window.raumArmband.vorschau() === null));
+      }
       // AK-8: Schach in 3D auf dem Couchtisch: Bauer e2-e4 antippen, der Computer antwortet, Figuren stehen richtig
       await p.evaluate(() => [...document.querySelectorAll('.marke')].find(m => m.textContent === 'Spieltisch').click());
       await p.waitForTimeout(300);
