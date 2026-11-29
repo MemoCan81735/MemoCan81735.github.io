@@ -28,6 +28,8 @@ window.Raum3dTisch = function (K) {
       q: [[0, 0], [0.42, 0], [0.42, 0.09], [0.32, 0.16], [0.21, 0.3], [0.14, 0.86], [0.25, 0.92], [0.16, 0.98], [0.22, 1.08], [0.29, 1.3], [0.2, 1.32], [0.12, 1.38], [0.08, 1.44], [0, 1.46]],
       k: [[0, 0], [0.43, 0], [0.43, 0.09], [0.33, 0.16], [0.22, 0.3], [0.15, 0.92], [0.26, 0.98], [0.17, 1.04], [0.23, 1.14], [0.27, 1.32], [0.12, 1.38], [0, 1.4]]
     };
+    // S-W32: Figuren in der besten Ansicht gut unterscheidbar: flacher blicken, höhere und breitere Figuren, Weiß in Elfenbein
+    const SCHACH_WINKEL = { hoch: 46, quer: 38 }, FIG_H = 1.3, FIG_B = 1.1;
     const geo = {};
     for (const [t, u] of Object.entries(UMRISS)) geo[t] = new THREE.LatheGeometry(u.map(([r, h]) => new THREE.Vector2(r * F, h * F)), 28);
     const teil = (x, y, z) => new THREE.BoxGeometry(x * F, y * F, z * F);
@@ -36,7 +38,7 @@ window.Raum3dTisch = function (K) {
     const pferd = new THREE.Shape([[0.24, 0.36], [0.27, 0.78], [0.22, 1.02], [0.12, 1.18], [0.04, 1.3], [-0.02, 1.2], [-0.1, 1.19], [-0.3, 1.02], [-0.4, 0.88], [-0.36, 0.79], [-0.22, 0.8], [-0.1, 0.84], [-0.06, 0.72], [-0.2, 0.48], [-0.24, 0.36]].map(([x, y]) => new THREE.Vector2(x * F, y * F)));
     const kopf = new THREE.ExtrudeGeometry(pferd, { depth: 0.26 * F, bevelEnabled: true, bevelThickness: 0.03 * F, bevelSize: 0.03 * F, bevelSegments: 2 });
     kopf.translate(0, 0, -0.13 * F);
-    const FARBE = { w: ['#f1e6cf', 0.55], b: ['#060504', 0.5] };   // fast schwarz: in Sonne und Lampenlicht wirkte #1d1512 hellbraun
+    const FARBE = { w: ['#e3c791', 0.55], b: ['#060504', 0.5] };   // fast schwarz: in Sonne und Lampenlicht wirkte #1d1512 hellbraun
     const figuren = new Map(); // Feld -> Gruppe
     let auswahl = null, ziele = [], anim = [], fertig = null, denkt = false, gegner = 'computer';
     const marken = [];
@@ -56,7 +58,7 @@ window.Raum3dTisch = function (K) {
       teile.forEach(t => { t.castShadow = true; t.receiveShadow = true; t.userData.figur = g; t.userData.leuchtBasis = m.emissive.clone(); g.add(t); tisch.meshes.push(t); stationVon.set(t, tisch); });
       g.userData = { feld, typ, farbe, mat: m };
       if (!sichtbar) g.traverse(t => t.layers.set(1));
-      g.position.copy(feldPos(feld));
+      g.scale.set(FIG_B, FIG_H, FIG_B); g.position.copy(feldPos(feld));
       raum.add(g); figuren.set(feld, g);
       return g;
     }
@@ -156,9 +158,9 @@ window.Raum3dTisch = function (K) {
     ich.blick = sofort => {
       const mitte = raum.localToWorld(new THREE.Vector3(SCH.x, brettY, SCH.z));
       const h = 4.2 * F, ecken = [];
-      for (const dx of [-h, h]) for (const dz of [-h, h]) for (const y of [0, 1.5 * F]) ecken.push(raum.localToWorld(new THREE.Vector3(SCH.x + dx, brettY + y, SCH.z + dz)));
+      for (const dx of [-h, h]) for (const dz of [-h, h]) for (const y of [0, 1.6 * FIG_H * F]) ecken.push(raum.localToWorld(new THREE.Vector3(SCH.x + dx, brettY + y, SCH.z + dz)));
       // Hochformat: steiler von oben, dann ist die hintere Brettkante fast so breit wie die vordere und das Brett größer
-      ansichtBasis = steil() ? 66 : 52; ansichtEcken = ecken; ansichtMitte = mitte;
+      ansichtBasis = steil() ? SCHACH_WINKEL.hoch : SCHACH_WINKEL.quer; ansichtEcken = ecken; ansichtMitte = mitte;
       const r = AN.richtung(ansichtBasis, ansicht), richtung = new THREE.Vector3(r[0], r[1], r[2]);
       kameraAuf(ecken, mitte, richtung, leiste.offsetHeight || 56, (statusEl.offsetHeight || 40) + 14, sofort);
     };
@@ -204,6 +206,8 @@ window.Raum3dTisch = function (K) {
     aufbauen();
     // Für die Prüfungen: wo ein Feld im Bild liegt, und der Spielstand
     window.raumSchach = {
+      farben: () => { const f = tisch.meshes.find(x => x.userData.feld === 'a2'); return { figur: figuren.get('a2').userData.mat.color.getHexString(), feld: f.material.color.getHexString() }; },
+      kopfAufBild: feld => { const g = figuren.get(feld); if (!g) return null; kamera.updateMatrixWorld(); g.updateMatrixWorld(true); return aufBild(new THREE.Box3().setFromObject(g).getCenter(new THREE.Vector3()).setY(new THREE.Box3().setFromObject(g).max.y), canvas.clientWidth, canvas.clientHeight); },
       feldAufBild: feld => { kamera.updateMatrixWorld(); const p = raum.localToWorld(feldPos(feld)); return aufBild(p, canvas.clientWidth, canvas.clientHeight); },
       zuege: () => spiel.history(),
       ruhig: () => !anim.length && !denkt && !fertig,
