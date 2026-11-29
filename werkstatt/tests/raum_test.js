@@ -182,6 +182,53 @@ const PLAETZE = { 'Konsole': 5, 'Spieltisch': 9, 'Inselmodell': 1, 'Staffelei': 
         await p.click('#schachzu'); await p.waitForTimeout(300);
         await p.keyboard.press('Escape'); await p.waitForTimeout(200);
       }
+      // AK-19 bis AK-21 (S-W31): Blickwinkel am Spieltisch frei drehen, Antippen bleibt, Beste Ansicht, Grenzen
+      {
+        await p.evaluate(() => [...document.querySelectorAll('.marke')].find(m => m.textContent === 'Spieltisch').click());
+        await p.waitForTimeout(300);
+        await p.click('[aria-label="Tic Tac Toe in 3D spielen"]'); await p.waitForTimeout(2500);
+        const lies = () => p.evaluate(() => { const z = window.raumAnsicht.zustand(); return { ...z, k: window.raumAnsicht.kamera(), m: window.raumAnsicht.mitte(), imBild: window.raumAnsicht.imBild() }; });
+        const azimut = z => Math.atan2(z.k[2] - z.m[2], z.k[0] - z.m[0]) * 180 / Math.PI;
+        const zieh = async (dx, dy, schritte = 8) => {
+          const r = await p.evaluate(() => { const b = document.getElementById('buehne').getBoundingClientRect(); return { x: b.left + b.width - 14, y: b.top + b.height * 0.55 }; });
+          await p.mouse.move(r.x - 40, r.y); await p.mouse.down();
+          for (let i = 1; i <= schritte; i++) await p.mouse.move(r.x - 40 + dx * i / schritte, r.y + dy * i / schritte);
+          await p.mouse.up(); await p.waitForTimeout(250);
+        };
+        const z0 = await lies();
+        ok('raum_ansicht: Start mit der besten Ansicht (keine Abweichung), Brett ganz im Bild', z0.gier === 0 && z0.neigung === 0 && z0.imBild, JSON.stringify({ g: z0.gier, n: z0.neigung, b: z0.imBild }));
+        await zieh(-120, 0);
+        const z1 = await lies(), dAz = Math.abs(((azimut(z1) - azimut(z0)) % 360 + 540) % 360 - 180);
+        ok('raum_ansicht: Ziehen mit dem Finger dreht die Ansicht um das Brett (mindestens 20°), Brett bleibt ganz im Bild', z1.gier !== 0 && dAz >= 20 && z1.imBild, JSON.stringify({ gier: z1.gier, dAz: +dAz.toFixed(1), imBild: z1.imBild }));
+        const q = await p.evaluate(f => window.raumTisch.feldAufBild(f), 4);
+        await p.mouse.click(q.x, q.y);
+        let ant = false; try { await p.waitForFunction(() => window.raumTisch.ruhig() && window.raumTisch.zustand().dran === 0 && window.raumTisch.zustand().c.filter(x => x === 1).length >= 1, null, { timeout: 30000 }); ant = true; } catch (e) { /* keine Antwort */ }
+        const zs = await p.evaluate(() => window.raumTisch.zustand());
+        ok('raum_ansicht: nach dem Drehen trifft Antippen das gemeinte Feld, der Computer antwortet', ant && zs.c[4] === 0, JSON.stringify(zs.c));
+        await zieh(0, 4000, 40);
+        const z2 = await lies();
+        ok('raum_ansicht: extremes Ziehen nach unten stoppt bei höchstens 86°, Brett im Bild', z2.winkel <= 86 && z2.winkel >= 85 && z2.imBild, JSON.stringify({ w: z2.winkel, b: z2.imBild }));
+        await zieh(0, -4000, 40);
+        const z3 = await lies();
+        ok('raum_ansicht: extremes Ziehen nach oben stoppt bei mindestens 15°, Brett im Bild', z3.winkel >= 15 && z3.winkel <= 16 && z3.imBild, JSON.stringify({ w: z3.winkel, b: z3.imBild }));
+        await p.click('#schachansicht'); await p.waitForTimeout(2500);
+        const z4 = await lies(), weg = Math.hypot(z4.k[0] - z0.k[0], z4.k[1] - z0.k[1], z4.k[2] - z0.k[2]);
+        ok('raum_ansicht: Knopf "Beste Ansicht" stellt Winkel und Kameraplatz wie am Anfang her', z4.gier === 0 && z4.neigung === 0 && weg < 0.02, JSON.stringify({ g: z4.gier, n: z4.neigung, weg: +weg.toFixed(3) }));
+        // Zittern beim Antippen (unter 10 Pixel) dreht nicht
+        const r = await p.evaluate(() => { const b = document.getElementById('buehne').getBoundingClientRect(); return { x: b.left + b.width - 14, y: b.top + b.height * 0.55 }; });
+        await p.mouse.move(r.x, r.y); await p.mouse.down(); await p.mouse.move(r.x + 4, r.y + 3); await p.mouse.move(r.x + 6, r.y - 2); await p.mouse.up(); await p.waitForTimeout(250);
+        const z5 = await lies();
+        ok('raum_ansicht: Zittern unter 10 Pixeln beim Antippen dreht die Ansicht nicht', z5.gier === 0 && z5.neigung === 0, JSON.stringify({ g: z5.gier, n: z5.neigung }));
+        await zieh(-150, 0);
+        await p.click('#schachzu'); await p.waitForTimeout(400);
+        await p.evaluate(() => [...document.querySelectorAll('.marke')].find(m => m.textContent === 'Spieltisch').click());
+        await p.waitForTimeout(300);
+        await p.click('[aria-label="Tic Tac Toe in 3D spielen"]'); await p.waitForTimeout(2500);
+        const z6 = await lies();
+        ok('raum_ansicht: nach Schließen und neuem Start steht wieder die beste Ansicht', z6.gier === 0 && z6.neigung === 0, JSON.stringify({ g: z6.gier, n: z6.neigung }));
+        await p.click('#schachzu'); await p.waitForTimeout(300);
+        await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+      }
       // AK-10: Dame, Mühle und Mangala in 3D: ein Zug per Antippen (Dame: Stein wählen, dann Ziel), der Computer antwortet
       const tippeT = async f => { const q = await p.evaluate(i => window.raumTisch.feldAufBild(i), f); await p.mouse.click(q.x, q.y); await p.waitForTimeout(400); };
       for (const [name, felder, pruefe] of [['Dame in 3D', [44, 36], c => c[36] === 0 && c[44] === null], ['Mühle in 3D', [0], c => c[0] === 0 && c.filter(x => x === 1).length === 1], ['Mangala in 3D', [5], c => c[5] === 0 && c[6] >= 1]]) {

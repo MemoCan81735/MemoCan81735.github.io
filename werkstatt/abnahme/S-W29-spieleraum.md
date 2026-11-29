@@ -13,6 +13,7 @@ Link: https://memocan81735.github.io/raum/ (nach der Veröffentlichung einmal ne
 | U-8 | Inselmodell, Neon Ada starten | Insel steht auf dem Sockel, Antippen hebt Land | |
 | U-9 | Perlenkästchen, Perlenwerkstatt starten, Armband ändern | 3D-Kette auf dem Esstisch ändert sich sofort | |
 | U-10 | Umsehen: Uhr, Heizkörper, Steckdosen; Tür tippen | Uhr zeigt die Uhrzeit des Geräts; Tür schwingt auf, danach Startseite | |
+| U-13 (S-W31) | Am Spieltisch ein Spiel starten, mit dem Finger über das Bild ziehen; dann ein Feld antippen; dann "Beste Ansicht" | Ansicht dreht sich um das Brett, Antippen trifft trotzdem das Feld, Knopf bringt die Ansicht zurück; Zittern beim Antippen dreht nicht | |
 | Gefühl | Bild und Ruckeln | Ohne Punktlinien an Dielen und Wänden, flüssig genug? Bildrate grob notieren | |
 
 Offene Prüfpunkte aus der Spec: Leistung der Kantenglättung und Licht des Flurs.
