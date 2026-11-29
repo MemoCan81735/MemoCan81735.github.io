@@ -36,6 +36,9 @@ FEHLER = [
     ('Ansicht: Totzone entfernt', 'raum/ansicht.js', 'istDrehen: weg => weg >= TOTZONE', 'istDrehen: weg => true', 'raum_ansicht_totzone', 'node'),
     ('Ansicht: Drehen mit Anschlag statt frei', 'raum/ansicht.js', 'gier: rundGier(ans.gier + dx * K_GIER / RAD)', 'gier: klemme(ans.gier + dx * K_GIER / RAD, -90, 90)', 'raum_ansicht_umlauf', 'node'),
     ('Ansicht: Wächter gegen ungültige Zahlen entfernt', 'raum/ansicht.js', "if (!Number.isFinite(dx) || !Number.isFinite(dy)) return ans;", '', 'raum_ansicht_endlich', 'node'),
+    ('Schach: Blick wieder steil', 'raum/tisch3d.js', 'hoch: 46, quer: 38', 'hoch: 66, quer: 52', 'raum_schach_unterscheiden'),
+    ('Schach: Figuren nicht höher', 'raum/tisch3d.js', 'FIG_H = 1.3, FIG_B = 1.1', 'FIG_H = 1, FIG_B = 1', 'raum_schach_unterscheiden'),
+    ('Schach: Weiß wieder fast wie das Feld', 'raum/tisch3d.js', "w: ['#e3c791', 0.55]", "w: ['#f1e6cf', 0.55]", 'raum_schach_unterscheiden'),
     ('Karte fehlt auf der Startseite', 'index.html', '<a class="karte" href="raum/">', '<a class="karte" href="raum/index.html">', 'raum_karte'),
 ]
 env = dict(os.environ)
