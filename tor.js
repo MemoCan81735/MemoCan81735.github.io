@@ -62,9 +62,10 @@
       if (!antwort || antwort.ok !== true) throw new Error('Ablegen fehlgeschlagen');
     }
     ss.set('ng_key', hex(schluesselRoh)); ss.set('ng_kennung', kennung);
-    var n = parseInt(ss.get('ng_versuch') || '0', 10);
+    // Schleifenschutz: nur schnelle Wiederholungen (unter 10 s) zählen; Direktaufrufe mit Abstand (Lesezeichen, getippte Adresse) nicht
+    var jetzt = Date.now(), n = jetzt - parseInt(ss.get('ng_zeit') || '0', 10) > 10000 ? 0 : parseInt(ss.get('ng_versuch') || '0', 10);
     if (n >= 3) { ss.del('ng_versuch'); throw new Error('Seite lässt sich nicht öffnen'); }
-    ss.set('ng_versuch', String(n + 1));
+    ss.set('ng_versuch', String(n + 1)); ss.set('ng_zeit', String(jetzt));
     location.replace(ziel);
   }
   var NG = { schluesselAusPasswort: schluesselAusPasswort, entschluesseln: entschluesseln, archivLesen: archivLesen, paketHolen: paketHolen, oeffnen: oeffnen };

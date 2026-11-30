@@ -44,7 +44,10 @@ self.addEventListener('fetch', function (e) {
       if (ref.indexOf(self.location.origin + '/') !== 0) return fetch(req);
     }
     var r = await c.match('/__ng/' + p.slice(1));
-    if (!r && req.mode === 'navigate' && !/\.[a-z0-9]+$/i.test(p)) r = await c.match('/__ng/' + p.slice(1) + '/index.html');
+    if (!r && req.mode === 'navigate' && !/\.[a-z0-9]+$/i.test(p)) {
+      // Verzeichnis ohne Schrägstrich: wie GitHub Pages zum Verzeichnis mit Schrägstrich, sonst stimmen relative Verweise nicht
+      if (await c.match('/__ng/' + p.slice(1) + '/index.html')) return Response.redirect(url.pathname + '/' + url.search, 301);
+    }
     return r || fetch(req);
   })());
 });
