@@ -6,7 +6,7 @@ from pathlib import Path
 W = Path(__file__).resolve().parent.parent
 ERLAUBT = {"index.html", "404.html", "tor.js", "sw.js", "paket.bin", ".nojekyll", "manifest.webmanifest",
            "bilder/symbole/neongaraj-192.png", "werkstatt/schutz_ausgabe_pruefen.py", "werkstatt/install_hooks.sh",
-           "werkstatt/hooks/pre-commit", "werkstatt/hooks/pre-push", "werkstatt/README.md", ".gitignore"}
+           "werkstatt/hooks/pre-commit", "werkstatt/hooks/pre-push", "werkstatt/README.md", ".gitignore", "LICENSE"}
 p = []
 for f in W.rglob("*"):
     r = f.relative_to(W)
