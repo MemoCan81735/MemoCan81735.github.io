@@ -66,7 +66,8 @@
     var jetzt = Date.now(), n = jetzt - parseInt(ss.get('ng_zeit') || '0', 10) > 10000 ? 0 : parseInt(ss.get('ng_versuch') || '0', 10);
     if (n >= 3) { ss.del('ng_versuch'); throw new Error('Seite lässt sich nicht öffnen'); }
     ss.set('ng_versuch', String(n + 1)); ss.set('ng_zeit', String(jetzt));
-    location.replace(ziel);
+    // S-W81: gleiche Adresse mit Anker (Lesezeichen kaminabend/#7) wäre nur ein Sprung im Dokument, darum neu laden
+    if (new URL(ziel, location.href).href === location.href) location.reload(); else location.replace(ziel);
   }
   var NG = { schluesselAusPasswort: schluesselAusPasswort, entschluesseln: entschluesseln, archivLesen: archivLesen, paketHolen: paketHolen, oeffnen: oeffnen };
   window.NG = NG;
