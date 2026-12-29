@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neon Garaj</title>
+<meta name="theme-color" content="#0f1420">
+<link rel="icon" type="image/png" sizes="192x192" href="/bilder/symbole/neongaraj-192.png">
+<link rel="apple-touch-icon" href="/bilder/symbole/neongaraj-192.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<style>
+  :root { --bg:#0f1420; --karte:#1a2233; --rand:#2a3550; --text:#eef2f8; --leise:#9aa7bd; --akzent:#ffb020; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; background:var(--bg); color:var(--text);
+    font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; padding:16px; }
+  main { width:100%; max-width:360px; background:var(--karte); border:1px solid var(--rand); border-radius:14px; padding:24px 20px; }
+  h1 { margin:0 0 6px; font-size:26px; }
+  p { margin:0 0 16px; color:var(--leise); }
+  label { display:block; margin-bottom:6px; font-size:14px; }
+  input { width:100%; min-height:48px; font-size:18px; padding:8px 12px; border-radius:10px; border:1px solid var(--rand); background:#0f1420; color:var(--text); }
+  input:focus-visible, button:focus-visible { outline:3px solid var(--akzent); outline-offset:2px; }
+  button { margin-top:14px; width:100%; min-height:48px; font-size:17px; font-weight:700; border:0; border-radius:10px; background:var(--akzent); color:#111; }
+  button[disabled] { opacity:.6; }
+  #meldung { min-height:1.5em; margin:12px 0 0; color:#ff9aa8; font-size:15px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Neon Garaj</h1>
+  <p>Diese Seite ist geschützt. Bitte Passwort eingeben.</p>
+  <form id="formular" autocomplete="off">
+    <label for="passwort">Passwort</label>
+    <input id="passwort" type="password" autocomplete="current-password" required>
+    <button id="knopf" type="submit">Öffnen</button>
+    <div id="meldung" role="alert"></div>
+  </form>
+</main>
+<noscript><p>Ohne JavaScript lässt sich die Seite nicht öffnen.</p></noscript>
+<script src="/tor.js"></script>
+</body>
+</html>
