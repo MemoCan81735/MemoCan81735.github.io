@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""S-W33: Prüft das öffentliche Repo der geschützten Seite: nur Tor, Paket und Symbole, Paket mit Kopf NGP1 und unter 15 MB,
+"""S-W33: Prüft das öffentliche Repo der geschützten Seite: nur Tor, Paket und Symbole, Paket mit Kopf NGP1 und höchstens 20 MiB (wie MAX_PAKET im privaten Repo, S-W86),
 kein Klartext (keine weiteren HTML- oder Skriptdateien). Der Klartext liegt im privaten Repo."""
 import sys
 from pathlib import Path
@@ -15,8 +15,8 @@ for f in W.rglob("*"):
 pk = W / "paket.bin"
 if not pk.exists() or pk.read_bytes()[:4] != b"NGP1":
     p.append("paket.bin fehlt oder hat keinen Kopf NGP1")
-elif pk.stat().st_size > 15 * 1024 * 1024:
-    p.append("paket.bin größer als 15 MB")
+elif pk.stat().st_size > 20 * 1024 * 1024:
+    p.append("paket.bin größer als 20 MiB")
 if p:
     print("Schutz-Ausgabe: FEHLER\n  " + "\n  ".join(p)); sys.exit(1)
 print("Schutz-Ausgabe: ok")
